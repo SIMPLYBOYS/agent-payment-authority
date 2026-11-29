@@ -103,6 +103,8 @@ test("a task's end stops what had not started; a payment under way goes on", () 
   const asked = A.showCustomer("consumer-a", snap([...base("Ask", "HUMAN_APPROVAL_REQUIRED"), revoke]), DLG, { authenticator: "device" });
   assert.deepEqual([steps(asked), asked.steps[2].text], ["done done fail todo todo", "本人已收回委託，不再付款"]);
   assert.equal(A.scene(snap([...base("Ask", "HUMAN_APPROVAL_REQUIRED"), revoke])).label, "本人已收回委託：這筆不能核准，到期後關閉；不會付款");
+  assert.equal(A.projection({ gen: 1, snapshot: snap([...base("Ask", "HUMAN_APPROVAL_REQUIRED"), revoke]) }).task_end, "revoked", "Unity's label says why");
+  assert.equal(A.projection({ gen: 1, snapshot: snap(base("Ask", "HUMAN_APPROVAL_REQUIRED")) }).task_end, "");
   const going = A.showCustomer("consumer-a", snap([...base("Allow", "WITHIN_ALLOW_MAX"), ...paid.slice(0, 4), revoke]), DLG);
   assert.equal(going.steps[3].text, "已送出付款，等鏈上確認（第 2 筆）（任務已結束，付款照常完成）");
 });

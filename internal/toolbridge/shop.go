@@ -301,7 +301,8 @@ func (s *Shop) get(ctx context.Context, url string) (*http.Response, []byte, err
 
 // quote fetches the trusted resource and checks the 402 strictly: the status,
 // exactly one PAYMENT-REQUIRED header that decodes, resource.url equal to the
-// URL requested (the quote hash does not cover it), and exactly one offer.
+// URL requested (the quote hash does not cover it); of its accepts entries,
+// the one pick chooses.
 func (s *Shop) quote(ctx context.Context, p Product) (contracts.Quote, x402.Requirement, error) {
 	var req x402.Requirement
 	resp, _, err := s.get(ctx, p.URL)
@@ -316,10 +317,14 @@ func (s *Shop) quote(ctx context.Context, p Product) (contracts.Quote, x402.Requ
 	if err := x402.Decode(headers[0], &pr); err != nil {
 		return contracts.Quote{}, req, err
 	}
-	if err := pr.Validate(); err != nil || pr.Resource.URL != p.URL || len(pr.Accepts) != 1 {
+	if err := pr.Validate(); err != nil || pr.Resource.URL != p.URL {
 		return contracts.Quote{}, req, errors.New("402 is not for the requested resource")
 	}
-	q, err := pr.Quote(0)
+	i, err := s.pick(pr)
+	if err != nil {
+		return contracts.Quote{}, req, err
+	}
+	q, err := pr.Quote(i)
 	if err != nil {
 		return contracts.Quote{}, req, err
 	}
@@ -341,19 +346,49 @@ func (s *Shop) quote(ctx context.Context, p Product) (contracts.Quote, x402.Requ
 	return q, req, nil
 }
 
+// pick chooses the accepts entry to buy under (docs/positioning.md 5.2): the
+// first this client can pay (exact, an eip155 network, an EIP-3009 transfer
+// settled once) whose chain and asset the Host's registry trusts; else the
+// first it can pay, which the Policy then refuses by its asset, as it always
+// did one offer's; none it can pay is a refused quote. The quote binds the
+// entry chosen, as a single offer's.
+func (s *Shop) pick(pr x402.PaymentRequired) (int, error) {
+	first := -1
+	for i, raw := range pr.Accepts {
+		var r x402.Requirement
+		if json.Unmarshal(raw, &r) != nil || r.Scheme != "exact" || r.Payable() != nil {
+			continue
+		}
+		chain, ok := strings.CutPrefix(r.Network, "eip155:")
+		if !ok {
+			continue
+		}
+		if s.Store != nil && s.Store.TrustsAsset(chain, strings.ToLower(r.Asset)) {
+			return i, nil
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	if first < 0 {
+		return 0, errors.New("no accepts entry this client can pay")
+	}
+	return first, nil
+}
+
 // signedOffer checks a 402's signed offer (docs/commercial-offer-receipt.md):
-// one, for this resource and these terms, not expired, signed by a key the
-// shop's did:web document at the resource's origin names. A shop that signs
+// the one for this resource and the terms chosen, not expired, signed by a key
+// the shop's did:web document at the resource's origin names. A shop that signs
 // nothing is not asked (an external one, M1's).
 func (s *Shop) signedOffer(ctx context.Context, resourceURL string, req x402.Requirement, offers []x402.Signed) error {
-	if len(offers) != 1 {
-		return errors.New("one signed offer for the one accepts entry")
+	by, err := "", errors.New("no signed offer for the accepts entry chosen")
+	for _, o := range offers { // one per accepts entry at most is read: the first that opens and matches
+		if p, k, e := x402.OpenOffer(o); e == nil && x402.MatchesOffer(p, resourceURL, req, s.Now()) == nil {
+			by, err = k, nil
+			break
+		}
 	}
-	p, by, err := x402.OpenOffer(offers[0])
 	if err != nil {
-		return err
-	}
-	if err := x402.MatchesOffer(p, resourceURL, req, s.Now()); err != nil {
 		return err
 	}
 	u, err := url.Parse(resourceURL)

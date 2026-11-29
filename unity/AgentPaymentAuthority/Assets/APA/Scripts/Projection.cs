@@ -25,7 +25,7 @@ namespace APA
         // Optional (D2, docs/demo-presentation-design.md 16.4); v stays 1.
         // A missing or bad value is unknown: 0 and "".
         public int cause_seq;    // the event that set the phase; shown as #n
-        public string task_end;  // "" | cancelled | timed_out
+        public string task_end;  // "" | cancelled | timed_out | revoked
         // Version 2 only (docs/multi-agent-demo-design.md 5.2): the scene's
         // generation and the customer's own slot generation. A clear without
         // a consumer clears the scene; with a consumer and slot, that
@@ -67,10 +67,10 @@ namespace APA
         // decisions: each of its steps has a new cause and is never a new purchase.
         public static bool Counter(string phase) => phase == "waiting" || phase == "denied" || phase == "allowed_unpaid" || phase == "allowed" || phase == "approved";
         public static int Cause(int cause, int seq) => cause > 0 && cause <= seq ? cause : 0;
-        public static string End(string end) => end == "cancelled" || end == "timed_out" ? end : "";
+        public static string End(string end) => end == "cancelled" || end == "timed_out" || end == "revoked" ? end : "";
         // Only a waiting Ask says the CLI timed out; a Deny, an expiry or a
         // withdrawal keeps its own label.
-        static string Kind(string phase, string end) => phase == "waiting" && end == "timed_out" ? "waiting/timed_out" : phase;
+        static string Kind(string phase, string end) => phase == "waiting" && (end == "timed_out" || end == "revoked") ? "waiting/" + end : phase;
 
         public static int Rule(Target t, string phase, int cause, string end)
         {
@@ -129,6 +129,8 @@ namespace APA
                 case "empty": return "";
                 case "entered": return "進店";
                 case "quoted": return "選好商品，送出請購";
+                // revoked: the person took the delegation back (docs/commercial-gap4.md 7); the Ask closes at its deadline.
+                case "waiting" when end == "revoked": return "\u672c\u4eba\u5df2\u64a4\u92b7\u6388\u6b0a\uff0c\u4e0d\u6703\u4ed8\u6b3e";
                 case "waiting": return end == "timed_out" ? "Agent 已逾時，請購仍在等核准" : "超過自動範圍，等核准";
                 case "denied":
                     var why = Plain(reason);
@@ -179,7 +181,7 @@ namespace APA
         // taken only when written once, as an integer and as one of the two
         // ending words; anything else is unknown (16.4).
         static readonly Regex CauseKey = new Regex("[{,]\\s*\"cause_seq\"\\s*:"), CauseInt = new Regex("[{,]\\s*\"cause_seq\"\\s*:\\s*-?[0-9]+\\s*[,}]");
-        static readonly Regex EndKey = new Regex("[{,]\\s*\"task_end\"\\s*:"), EndWord = new Regex("[{,]\\s*\"task_end\"\\s*:\\s*\"(cancelled|timed_out)\"\\s*[,}]");
+        static readonly Regex EndKey = new Regex("[{,]\\s*\"task_end\"\\s*:"), EndWord = new Regex("[{,]\\s*\"task_end\"\\s*:\\s*\"(cancelled|timed_out|revoked)\"\\s*[,}]");
 
         // Parse reads a message as data only; anything malformed is Invalid.
         public static ProjectionMessage Parse(string json)

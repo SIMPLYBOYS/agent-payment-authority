@@ -347,7 +347,7 @@ export function projection(state, animate) {
   return {
     v: BRIDGE_VERSION, gen: state.gen, clear: false, consumer: task.consumer_id, task_id: task.task_id,
     seq, phase: sc.unity, verdict: sc.verdict, reason: sc.phase === "approval_denied" ? "APPROVER_DENIED" : sc.reason || "", animate: !!animate,
-    cause_seq: sc.cause > 0 && sc.cause <= seq ? sc.cause : 0, task_end: sc.end,
+    cause_seq: sc.cause > 0 && sc.cause <= seq ? sc.cause : 0, task_end: sc.revoked ? "revoked" : sc.end, // the person's revocation says why
     payments: paysOn(task.payment_capability) ? task.payment_capability : "", // P2: the banner
   };
 }
@@ -365,7 +365,7 @@ export const sameShown = (sent, rep) => !!sent && !!rep && rep.gen === sent.gen 
 // The decisions at the counter; a payment's own phases stand there too but
 // are not decisions (each step has a new cause, never a new purchase).
 const COUNTER = new Set(["waiting", "denied", "allowed_unpaid", "allowed", "approved"]);
-const labelKind = (phase, end) => (phase === "waiting" && end === "timed_out" ? "waiting/timed_out" : phase);
+const labelKind = (phase, end) => (phase === "waiting" && (end === "timed_out" || end === "revoked") ? "waiting/" + end : phase);
 const fixedCode = (r) => (typeof r === "string" && /^[A-Z0-9_]{1,40}$/.test(r) ? r : "");
 
 // shopLabel is the customer's label in Unity, in plain words (gap review
@@ -376,7 +376,7 @@ export function shopLabel(phase, cause, end, reason) {
     case "empty": return "";
     case "entered": return "進店";
     case "quoted": return "選好商品，送出請購";
-    case "waiting": return end === "timed_out" ? "Agent 已逾時，請購仍在等核准" : "超過自動範圍，等核准";
+    case "waiting": return end === "timed_out" ? "Agent 已逾時，請購仍在等核准" : end === "revoked" ? "本人已撤銷授權，不會付款" : "超過自動範圍，等核准";
     case "denied": {
       const why = PLAIN[fixedCode(reason)] || "";
       return why === "核准者拒絕" ? "核准者拒絕，離店" : (why ? why + "，" : "") + "已拒絕，離店";
@@ -412,7 +412,7 @@ export function transition(t, m) {
   t = t || { phase: "empty", cause: 0, end: "" };
   const phase = m.phase;
   const cause = Number.isInteger(m.cause_seq) && m.cause_seq > 0 && m.cause_seq <= m.seq ? m.cause_seq : 0;
-  const end = m.task_end === "cancelled" || m.task_end === "timed_out" ? m.task_end : "";
+  const end = m.task_end === "cancelled" || m.task_end === "timed_out" || m.task_end === "revoked" ? m.task_end : "";
   const newPurchase = t.cause > 0 && cause > 0 && t.cause !== cause;
   const rule = t.phase !== phase ? 1 : COUNTER.has(phase) && newPurchase ? 2 : labelKind(t.phase, t.end) !== labelKind(phase, end) ? 3 : 4;
   const browse = rule === 2 || (rule === 1 && (phase === "quoted" || (COUNTER.has(phase) && t.phase !== "quoted" && (!COUNTER.has(t.phase) || newPurchase))));

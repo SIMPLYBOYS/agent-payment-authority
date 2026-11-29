@@ -550,7 +550,12 @@ func Test402Tampering(t *testing.T) {
 		"resource url other query": mut(func(p *x402.PaymentRequired) { p.Resource.URL = e.srv.URL + "/resources/kr-market?edition=2" }),
 		"resource url off origin":  mut(func(p *x402.PaymentRequired) { p.Resource.URL = "http://203.0.113.9/resources/kr-market?edition=1" }),
 		"resource url trailing":    mut(func(p *x402.PaymentRequired) { p.Resource.URL += "&" }),
-		"two offers":               mut(func(p *x402.PaymentRequired) { p.Accepts = append(p.Accepts, p.Accepts[0]) }),
+		"no offer it can pay": mut(func(p *x402.PaymentRequired) {
+			var req map[string]any
+			json.Unmarshal(p.Accepts[0], &req)
+			req["scheme"] = "upto"
+			p.Accepts[0], _ = json.Marshal(req)
+		}),
 		"x402 version 1":           mut(func(p *x402.PaymentRequired) { p.X402Version = 1 }),
 		"redirect": func(w http.ResponseWriter, r *http.Request) bool {
 			http.Redirect(w, r, other.URL+r.URL.RequestURI(), http.StatusFound)
@@ -596,6 +601,26 @@ func Test402Tampering(t *testing.T) {
 	}
 	if ps := e.purchases(sessA); len(ps) != 0 {
 		t.Fatalf("unoffered quote stored: %+v", ps)
+	}
+
+	// Several accepts entries (docs/positioning.md 5.2): the one this client
+	// can pay on a chain and asset the registry trusts is bought, wherever it
+	// stands; the others are never quoted.
+	e.serve402(func(p *x402.PaymentRequired) {
+		other := func(k, v string) json.RawMessage {
+			var req map[string]any
+			json.Unmarshal(p.Accepts[0], &req)
+			req[k] = v
+			raw, _ := json.Marshal(req)
+			return raw
+		}
+		p.Accepts = []json.RawMessage{other("scheme", "upto"), other("network", "eip155:1"), other("asset", "0x9999999999999999999999999999999999999999"), p.Accepts[0]}
+	})
+	if q, rec := e.call(b, "get_quote", "kr-market"); rec.Outcome != "ok" || q["network"] != "eip155:84532" || q["asset"] == "0x9999999999999999999999999999999999999999" {
+		t.Fatalf("several offers: %v %v", q, rec)
+	}
+	if _, rec := e.call(b, "request_purchase", "kr-market"); rec.Outcome != "Ask" {
+		t.Fatalf("several offers, the payable one bought: %v", rec)
 	}
 }
 

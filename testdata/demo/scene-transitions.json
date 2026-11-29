@@ -768,6 +768,47 @@
      "label": "已付款，交付失敗（待人工處理）", "cause": 9, "end": ""
     }
    ]
+  },
+  {
+   "name": "the person revokes the delegation while the Ask waits (docs/commercial-gap4.md 7): only the label",
+   "steps": [
+    {
+     "m": {
+      "phase": "waiting",
+      "cause_seq": 3,
+      "task_end": "",
+      "seq": 3,
+      "reason": "HUMAN_APPROVAL_REQUIRED"
+     },
+     "rule": 1,
+     "browse": true,
+     "label": "超過自動範圍，等核准", "cause": 3, "end": ""
+    },
+    {
+     "m": {
+      "phase": "waiting",
+      "cause_seq": 3,
+      "task_end": "revoked",
+      "seq": 4,
+      "reason": "HUMAN_APPROVAL_REQUIRED"
+     },
+     "rule": 3,
+     "browse": false,
+     "label": "本人已撤銷授權，不會付款", "cause": 3, "end": "revoked"
+    },
+    {
+     "m": {
+      "phase": "expired",
+      "cause_seq": 5,
+      "task_end": "revoked",
+      "seq": 5,
+      "reason": "APPROVAL_TIMEOUT"
+     },
+     "rule": 1,
+     "browse": false,
+     "label": "核准期限已過，離店", "cause": 5, "end": "revoked"
+    }
+   ]
   }
  ]
 }

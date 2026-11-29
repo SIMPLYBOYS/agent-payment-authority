@@ -1268,7 +1268,7 @@ export const notes: (string | undefined)[] = [
   `被問「有沒有照標準」就停在這頁。下面四層都照標準；委託這一層業界還沒有定案，AP2 和 Mastercard 的 Verifiable Intent 都在 FIDO 審，所以用自訂格式，欄位對照在 docs/positioning.md 4.1。
 選擇性揭露那一列要照實說：用的是舊版 BBS+，不是 W3C 的 bbs-2023。
 底下兩句是重點：模式對得上；差別在 Agent 有沒有金鑰。這裡的 Agent 什麼都簽不了，代價是「這筆是哪個 Agent 送的」靠紀錄，不是密碼學證明。
-x402 那一列被追問時：FUTUREMODE 筆記列的五條相容邊界都做到並有測試，憑證也走 402 的 extensions、由商店自己驗；商店的報價與收據有簽章（offer-receipt）。仍然只說「採用」，不說「符合」：只做了 exact，402 只能有一個付款選項（docs/positioning.md 5.1、5.2）。
+x402 那一列被追問時：FUTUREMODE 筆記列的五條相容邊界都做到並有測試，憑證也走 402 的 extensions、由商店自己驗；商店的報價與收據有簽章（offer-receipt）。仍然只說「採用」，不說「符合」：只做了 exact（docs/positioning.md 5.1、5.2）。402 有多個付款選項時，挑自己的鏈與資產那一項。
 被問 MPP：Stripe 與 Tempo 提的另一個 HTTP 402 協議。授權這一層不綁協議；要改的是請購單綁的報價、Signer 的證明格式，以及預算合約和付款在不同鏈。沒有實作。`,
   `從左到右看：本人與 Agent 在左邊，Host 居中，私鑰只在 Signer。
 橘色箭頭是付款的路，灰色虛線是事後查證的路。`,

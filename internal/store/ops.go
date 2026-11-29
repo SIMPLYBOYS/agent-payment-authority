@@ -1063,3 +1063,10 @@ func (s *Store) Events(sess contracts.Session) ([]contracts.AuditEvent, error) {
 	err := s.read(sess, func(t *taskTx) error { events = t.events; return nil })
 	return events, err
 }
+
+// TrustsAsset: the registry names this asset contract on this chain (the
+// tool bridge picks a 402's accepts entry by it; the Policy decides).
+func (s *Store) TrustsAsset(chainID, contract string) bool {
+	_, ok := s.registry.TrustedAsset(chainID, contract)
+	return ok
+}

@@ -135,13 +135,13 @@ FUTUREMODE 筆記在 9/23 審查時列出五條邊界：做到才能說「通過
 |---|---|---|
 | 客戶端要在付款內容回傳 402 公告的擴充資訊，只能增加、不能刪改（§5.1.2） | Host 的付款內容帶上 402 的全部 `extensions`；憑證證明加進 `apa-credential` 原有的 `info` | `TestEcho`；`TestV2PaidOnAnvil` |
 | 不認得的 `paymentFlow` 不得付款（§6.1） | 只付 `authorization`、`upfront` 或沒寫的（單筆、金額固定）；`escrow` 與不認得的拒絕；`assetTransferMethod` 只接受 `eip3009` 或沒寫，因為 Signer 只簽 EIP-3009 | `TestPayable`、`TestSignedOfferChecked` |
+| 402 可以列多個付款選項（多條鏈、多種資產） | 挑第一個自己付得起（exact、eip155、EIP-3009、一次結算）而且鏈與資產在 Host 的信任清單上的那一項；都不在清單上就照舊取第一個付得起的，由 Policy 依資產拒絕；一個都付不起就不報價。報價與簽章報價都綁選中的那一項（11/28） | `Test402Tampering` |
 | 簽章報價可以是 EIP-712 或 JWS | 只讀 EIP-712；JWS 簽的報價當作沒簽，照常買，不拒絕整筆 | `TestOtherFormatsAreUnsigned` |
 
 商店轉給 facilitator 時，刻意不帶客人的擴充資訊：facilitator（例如 x402.org）結算用不到憑證證明，帶過去等於把客人的屬性多給一個第三方。
 
 **刻意從嚴、會擋掉一些合法商店的**：
 
-- 402 只能有一個付款選項；提供多條鏈或多種資產的商店，Host 不買。之後可改成挑出符合自己鏈與資產的那一項。
 - 402 最外層或 `resource` 有不認得的欄位就拒絕（防禦用，代價是對規格新增的欄位不寬容）。
 - 只認 x402 v2；v1 的 `X-PAYMENT` 不支援。
 - `offer-receipt` 的 EIP-712 型別字串照規格文字組，沒和官方 SDK 比對。
