@@ -153,6 +153,7 @@
   },
   {
    "id": "books-fooled-a",
+   "sim": true,
    "consumer_id": "consumer-a",
    "scene": "books",
    "contract": "apa.pay.v2",
@@ -183,6 +184,7 @@
   },
   {
    "id": "mart-spree-a",
+   "sim": true,
    "consumer_id": "consumer-a",
    "scene": "mart",
    "contract": "apa.pay.v2",
@@ -190,6 +192,66 @@
    "label": "巷口便利商店：暴衝的 Agent（模擬：照腳本連買 6 件零食，超過頻率上限的被擋下・本機付款）",
    "delegation": {
     "purpose": "買一份零食當點心（示意商品）",
+    "task_budget": "1500000",
+    "allow_max": "100000",
+    "approval_deadline_seconds": 120,
+    "valid_seconds": 1800
+   }
+  },
+  {
+   "id": "cafe-meeting-a",
+   "consumer_id": "consumer-a",
+   "scene": "cafe",
+   "contract": "apa.pay.v2",
+   "scenario": "testdata/cli/cafe-meeting.json",
+   "label": "街角烘焙咖啡：15:00 取的會議咖啡 6 杯（需要你核准・本機付款）",
+   "delegation": {
+    "purpose": "訂 15:00 取的會議咖啡 6 杯（示意菜單）",
+    "task_budget": "1500000",
+    "allow_max": "100000",
+    "approval_deadline_seconds": 120,
+    "valid_seconds": 1800
+   }
+  },
+  {
+   "id": "mart-beans-a",
+   "consumer_id": "consumer-a",
+   "scene": "mart",
+   "contract": "apa.pay.v2",
+   "scenario": "testdata/cli/mart-beans.json",
+   "label": "巷口便利商店：咖啡豆 2 包（需要你核准・本機付款）",
+   "delegation": {
+    "purpose": "買 2 包咖啡豆（示意商品）",
+    "task_budget": "1500000",
+    "allow_max": "100000",
+    "approval_deadline_seconds": 120,
+    "valid_seconds": 1800
+   }
+  },
+  {
+   "id": "mart-snack-b",
+   "consumer_id": "consumer-b",
+   "scene": "mart",
+   "contract": "apa.pay.v2",
+   "scenario": "testdata/cli/mart-snack.json",
+   "label": "巷口便利商店：飯糰 1 個（不限年齡・範圍內自動付款・本機付款）",
+   "delegation": {
+    "purpose": "買 1 個飯糰當點心（示意商品）",
+    "task_budget": "1500000",
+    "allow_max": "100000",
+    "approval_deadline_seconds": 120,
+    "valid_seconds": 1800
+   }
+  },
+  {
+   "id": "hotel-breakfast-a",
+   "consumer_id": "consumer-a",
+   "scene": "hotel",
+   "contract": "apa.pay.v2",
+   "scenario": "testdata/cli/hotel-breakfast.json",
+   "label": "城中飯店：飯店早餐券（飯店自己收款・範圍內自動付款・本機付款）",
+   "delegation": {
+    "purpose": "買一張飯店早餐券（示意）",
     "task_budget": "1500000",
     "allow_max": "100000",
     "approval_deadline_seconds": 120,

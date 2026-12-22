@@ -646,7 +646,16 @@ test("clerkTalk: the clerk asks; the talk starts only what the button starts (Aa
   const b = { id: "books-b", consumer_id: "consumer-b", label: "複合式書店：國二數學講義", delegation: { purpose: "買一份國二數學講義（數位內容）" } };
   const t = A.clerkTalk("複合式書店", A.venueStart([b], [], true), true);
   assert.equal(t.line, "歡迎光臨複合式書店！\n要請 Agent 幫你買什麼？");
-  assert.deepEqual(t.choices, [{ key: "start", text: "請 Agent 幫我買一份國二數學講義" }, { key: "later", text: "先不用" }], "the customer's words, no catalog note");
+  assert.deepEqual(t.choices, [{ key: "start", id: "books-b", text: "請 Agent 幫我買一份國二數學講義" }, { key: "later", text: "先不用" }], "the customer's words, no catalog note");
+  // Aaron 12/23: every scenario of the customer's in the venue is an answer; a simulation never is.
+  const cat = JSON.parse(readFileSync(new URL("../../testdata/demo/scenarios-p2.json", import.meta.url))).scenarios;
+  const asks = (venue, c) => A.clerkTalk("x", A.venueStart(A.customerChoices(cat, venue, c), [], true), true).choices.map((x) => x.id || x.key);
+  assert.deepEqual(asks("mart", "consumer-a"), ["mart-a", "mart-beans-a", "later"], "the runaway Agent is not a wish");
+  assert.deepEqual(asks("mart", "consumer-b"), ["mart-b", "mart-snack-b", "later"]);
+  assert.deepEqual(asks("books", "consumer-a"), ["books-a", "later"], "the fooled Agent is not a wish");
+  assert.deepEqual(asks("post", "consumer-a"), ["post-a", "post-flagged-a", "later"]);
+  assert.deepEqual(asks("hotel", "consumer-a"), ["hotel-a", "hotel-breakfast-a", "later"]);
+  assert.deepEqual(asks("cafe", "consumer-a"), ["cafe-a", "cafe-meeting-a", "later"]);
   assert.match(t.note, /用你的裝置確認委託/, "the talk confirms nothing itself");
   assert.match(A.clerkTalk("複合式書店", A.venueStart([b], [], true), false).note, /模擬，不是本人驗證/);
   const busy = A.clerkTalk("複合式書店", A.venueStart([b], [{ consumer_id: "consumer-b", live: "running" }], true), true);
@@ -660,9 +669,10 @@ test("venueExtras: a venue's scenarios besides its start's, by their short names
   const pair = (k) => ["consumer-a", "consumer-b"].map((c) => cat.find((x) => x.scene === k && x.consumer_id === c)).filter(Boolean);
   const names = (k) => A.venueExtras(cat, k, pair(k)).map((sc) => [sc.id, A.extraName(sc)]);
   assert.deepEqual(names("books"), [["books-fooled-a", "被誘導的 Agent"]]);
-  assert.deepEqual(names("mart"), [["mart-spree-a", "暴衝的 Agent"]]);
+  assert.deepEqual(names("mart"), [["mart-spree-a", "暴衝的 Agent"], ["mart-beans-a", "咖啡豆 2 包"], ["mart-snack-b", "飯糰 1 個"]]);
   assert.deepEqual(names("post"), [["post-flagged-a", "劃撥給網拍賣家"]]);
-  assert.deepEqual(names("cafe"), [], "a venue with none offers none");
+  assert.deepEqual(names("cafe"), [["cafe-meeting-a", "15:00 取的會議咖啡 6 杯"]]);
+  assert.deepEqual(names("hotel"), [["hotel-breakfast-a", "飯店早餐券"]]);
   assert.deepEqual(A.venueExtras(cat, "subway", []), [], "a subway pass is opened at a gate, never started");
 });
 

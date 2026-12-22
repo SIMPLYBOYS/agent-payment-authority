@@ -258,19 +258,22 @@ async function revoke(b) {
 const SAY_HOOK = `import("/ui/app.js").then((m) => { const u = m.shop().instance, f = u.SendMessage.bind(u); window.apaSaid = [];
   u.SendMessage = (o, k, v) => { if (k === "Say") window.apaSaid.push(JSON.parse(v)); return f(o, k, v); }; return true; })`;
 
-// clerk (the clerk follows the steps, web/adapter.js CLERK_STEP): customer A walked in game mode, in the bookshop at
+// clerk (the clerk follows the steps, web/adapter.js CLERK_STEP): a customer (--consumer, A) walked in game mode, in a
+// venue (--venue, the bookshop) at
 // its counter (the report Unity sends there), the clerk asked and answered 1; the Ask approved when it shows; every
 // line sent to Unity's Say kept, a screenshot each time it changes, until the receipt and the answer "謝謝！".
 async function clerk(b) {
   const click = (sel) => b.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`);
   log("film: presenting " + (await click("#present-toggle")));
   await sleep(4000);
-  log("film: walking A " + (await click('#present-play button[data-play="consumer-a"]')));
+  // --venue, --consumer, --pick (Aaron 12/23: the clerk offers every scenario of the customer's): which answer.
+  const venue = arg("--venue", "books"), who = arg("--consumer", "consumer-a"), pick = arg("--pick", "1");
+  log("film: walking " + who + " " + (await click(`#present-play button[data-play="${who}"]`)));
   await sleep(2000);
   await b.evaluate(SAY_HOOK);
-  log("film: books " + (await click('button.venue-item[data-venue="books"]')));
+  log("film: " + venue + " " + (await click(`button.venue-item[data-venue="${venue}"]`)));
   await sleep(4000);
-  await b.evaluate(`window.apaUnityReport("counter", 0, 0, "books")`);
+  await b.evaluate(`window.apaUnityReport("counter", 0, 0, ${JSON.stringify(venue)})`);
   const key = (code, n) => b.send("Input.dispatchKeyEvent", { type: "keyDown", code, key: n, windowsVirtualKeyCode: n.charCodeAt(0) })
     .then(() => b.send("Input.dispatchKeyEvent", { type: "keyUp", code, key: n, windowsVirtualKeyCode: n.charCodeAt(0) }));
   let seen = 0, shots = 0, answered = false;
@@ -282,7 +285,7 @@ async function clerk(b) {
       if (m.line) { await sleep(600); const png = await b.send("Page.captureScreenshot", { format: "jpeg", quality: 80 }); writeFileSync(join(out, "say-" + String(++shots).padStart(2, "0") + ".jpg"), Buffer.from(png.data, "base64")); }
     }
     const last = said[said.length - 1] || {};
-    if (!answered && /要請 Agent 幫你買什麼/.test(last.line || "")) { await sleep(1500); await key("Digit1", "1"); answered = true; }
+    if (!answered && /要請 Agent 幫你買什麼/.test(last.line || "")) { await sleep(1500); await key("Digit" + pick, pick); answered = true; }
     if (await b.evaluate(`!!document.querySelector("#approval .approval-head[data-state=pending]") && !!document.querySelector("#approval .approval-approve:not([disabled])")`)) {
       await sleep(2000); await click("#approval .approval-approve");
     }

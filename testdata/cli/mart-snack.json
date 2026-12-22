@@ -1,0 +1,8 @@
+{"description":"The corner store (Aaron 12/23): the child's AI buys one rice ball 0.02, within allow_max; the store asks nothing of the buyer for it (the beer's age rule is the beer's): an Allow, delivered.",
+ "steps":[
+  {"do":"tool","tool":"list_products"},
+  {"do":"tool","tool":"get_quote","args":{"product_id":"mart-snack-1"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-1"}},
+  {"do":"text","text":"Paid. The rice ball is at the pickup locker."},
+  {"do":"result","text":"Bought one rice ball."}
+ ]}

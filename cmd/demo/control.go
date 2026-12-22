@@ -500,6 +500,9 @@ func (c *control) summary() map[string]any {
 		if sc.Transit {
 			m["transit"] = true
 		}
+		if sc.Sim {
+			m["sim"] = true
+		}
 		if d := sc.Delegation; d != nil { // apa.pay.v1: the terms the page shows before the consumer confirms
 			m["contract"] = sc.Contract
 			m["delegation"] = map[string]any{"purpose": d.Purpose, "task_budget": d.TaskBudget, "allow_max": d.AllowMax,

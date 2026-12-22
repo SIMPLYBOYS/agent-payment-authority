@@ -45,6 +45,9 @@ type scenario struct {
 	// consumer confirms its delegation once, then the host asks for each ride's fare at the gate
 	// (POST /api/host/transit). A pay-family entry of the subway scene, with no scenario file or task.
 	Transit bool `json:"transit,omitempty"`
+	// Sim marks a scripted misbehaving Agent (the fooled one, the runaway one): the page offers it as a venue's
+	// 加演 only, never as what a customer asks the clerk for (Aaron 12/23). Presentation only: not in the digest.
+	Sim bool `json:"sim,omitempty"`
 
 	digest     string   // sha256 of this entry and its scenario file's bytes
 	candidates []string // the consumer's demo tasks (show-*), in registry order

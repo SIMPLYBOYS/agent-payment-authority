@@ -874,7 +874,7 @@ function talkNow() {
   if (!talk) return null;
   if (talk.kind === "person") return { t: A.personTalk(talk.id, talk.n) };
   const runs = (lastRuns && lastRuns.gen === creds.gen && lastRuns.runs) || [];
-  const st = A.venueStart(pairFor(talk.venue).filter((sc) => sc.consumer_id === talk.consumer), runs, true);
+  const st = A.venueStart(A.customerChoices(allScenarios(), talk.venue, talk.consumer), runs, true);
   // The clerk follows the steps (CLERK_STEP): of the customer's transaction here until it is over, and of the one this
   // talk started (a task other than the one before it) until the customer answers; a counter reached after it was
   // over greets again. A start that fails leaves the clerk at the delegation; the status line says why, the answer closes it.
@@ -929,7 +929,7 @@ function answer(i) {
   else if (c.key === "start") Object.assign(talk, { follow: true, prev: sceneTask(talk.consumer) }); // the clerk stays, following the transaction
   else talk = null;
   renderTalk();
-  if (c.key === "start") startAll(now.st.pair);
+  if (c.key === "start") startAll(now.st.pair.filter((sc) => !c.id || sc.id === c.id).slice(0, 1)); // the one asked for
   return true;
 }
 onCounterPick((s) => { if (sceneUnity.target !== relay) counterReached(s); });

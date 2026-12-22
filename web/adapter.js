@@ -561,14 +561,20 @@ export const extraName = (sc) => String(sc.label || sc.id).replace(/^[^：]*：/
 // Aaron 11/15 (speech panels, as pixel-office draws them): short lines, "\n"
 // where the panel breaks them; the choices are what the customer answers, in
 // a panel of its own (talkReply).
+// Aaron 12/23: st.pair is every scenario of the customer's in the venue (customerChoices): one answer each, so
+// the customer says which the Agent buys; a choice's id is the scenario it starts.
 export function clerkTalk(venueName, st, device) {
-  const sc = st.pair[0];
-  if (!sc) return { who: "店員", line: st.title === "這位客人的交易還在進行" ? "你的 Agent 還在忙，\n等一下再來喔！" : "這裡沒有你的 Agent\n能買的東西喔。",
+  if (!st.pair.length) return { who: "店員", line: st.title === "這位客人的交易還在進行" ? "你的 Agent 還在忙，\n等一下再來喔！" : "這裡沒有你的 Agent\n能買的東西喔。",
     choices: [{ key: "later", text: "好" }], note: "" };
-  const want = ((sc.delegation && sc.delegation.purpose) || sc.label || sc.id).replace(/（[^）]*）$/, "");
-  return { who: "店員", line: "歡迎光臨" + venueName + "！\n要請 Agent 幫你買什麼？", choices: [{ key: "start", text: "請 Agent 幫我" + want }, { key: "later", text: "先不用" }],
+  const want = (sc) => ((sc.delegation && sc.delegation.purpose) || sc.label || sc.id).replace(/（[^）]*）$/, "");
+  return { who: "店員", line: "歡迎光臨" + venueName + "！\n要請 Agent 幫你買什麼？",
+    choices: [...st.pair.map((sc) => ({ key: "start", id: sc.id, text: "請 Agent 幫我" + want(sc) })), { key: "later", text: "先不用" }],
     note: device ? "接著用你的裝置確認委託" : "接著確認委託（模擬，不是本人驗證）" };
 }
+// customerChoices: what a customer may ask the clerk for in a venue: its scenarios there in the catalog's order
+// (the venue's own first), never a simulation (a scripted misbehaving Agent is a 加演, not a wish).
+export const customerChoices = (scenarios, venue, consumer) =>
+  (scenarios || []).filter((sc) => (sc.scene || "data") === venue && sc.consumer_id === consumer && !sc.transit && !sc.sim);
 
 // CLERK_STEP: what the clerk says of the customer's transaction, by its five steps (showCustomer): the step reached and
 // its state. Fixed lines only (OfficeFont has every one); a step's own words stay on the transaction card.
