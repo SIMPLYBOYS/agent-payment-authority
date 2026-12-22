@@ -663,7 +663,11 @@ test("clerkStep: the clerk says where the customer's transaction is, by its five
   assert.equal(say(m(["done"], ["now"], ["todo"], ["todo"], ["todo"])), "choosing");
   assert.equal(say(m(["done"], ["done"], ["todo"], ["todo"], ["todo"])), "quoted");
   assert.equal(say(m(["done"], ["done"], ["now"], ["todo"], ["todo"])), "ask");
-  assert.equal(say(m(["done"], ["done"], ["done", "在委託範圍內，自動放行"], ["now"], ["todo"])), "paying");
+  assert.equal(say(m(["done"], ["done"], ["done", "在委託範圍內，自動放行"], ["now", "預留預算中（第 1 筆鏈上交易）"], ["todo"])), "paying");
+  const ready = A.showCustomer("consumer-a", { task: { task_id: "t", consumer_id: "consumer-a", status: "running", as_of_sequence: 3, served_at: 1, contract_version: A.V1, payment_capability: "local_anvil",
+    purchases: [{ purchase_order_id: "po-1", amount: "50000" }] }, events: [{ event_type: "TASK_STARTED", sequence: 1, purchase_order_id: "" }, { event_type: "PURCHASE_PROPOSED", sequence: 2, purchase_order_id: "po-1" },
+    { event_type: "POLICY_DECIDED", sequence: 3, purchase_order_id: "po-1", decision: { policy_verdict: "Allow", reason: "WITHIN_ALLOW_MAX" } }] }, null, {});
+  assert.deepEqual([say(ready), A.clerkStep(ready).ended], ["allowed", false], "let through and not yet paying: the clerk says so, and it is not over");
   assert.equal(say(m(["done"], ["done"], ["done", "在委託範圍內，自動放行"], ["off"], ["off"])), "allowed");
   assert.equal(say(m(["done"], ["done"], ["done", "本人核准了"], ["off"], ["off"])), "approved");
   assert.equal(say(m(["done"], ["done"], ["fail", "不符合這間店的要求，已拒絕"], ["off"], ["todo"])), "refused");

@@ -594,9 +594,10 @@ export function clerkStep(m) {
     : st.state === "unknown" ? "unknown"
     : i === 1 ? (st.state === "done" ? "quoted" : "choosing")
     : i === 2 ? (st.state === "now" ? "ask" : /自動放行/.test(st.text) ? "allowed" : "approved")
+    : i === 3 && st.text === READY ? (/自動放行/.test(s[2].text) ? "allowed" : "approved") // let through, the payment not begun
     : i === 3 ? "paying"
     : st.state === "done" ? "delivered" : "delivering";
-  const ended = CLERK_END.has(key); // allowed, approved: only when no payment follows (step 4 off)
+  const ended = CLERK_END.has(key) && !(i === 3 && st.state === "now"); // allowed, approved: over only when no payment follows (step 4 off)
   return { who: "店員", line: CLERK_STEP[key], choices: [{ key: "later", text: ended ? "謝謝！" : "好" }], note: "", ended };
 }
 

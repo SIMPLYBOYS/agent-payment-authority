@@ -904,17 +904,22 @@ function renderTalk() {
 }
 // autoClerk (Aaron 11/28: the clerk talks in 一起開始 too): with no customer walked, the clerk of the room shown says
 // the step of the customer whose step changed last, by name (no answer: nobody is walked to give one), while that
-// customer's line is under the scene (renderCaption: until CAPTION_KEEP after its end); null otherwise.
+// customer's line is under the scene (renderCaption: until CAPTION_KEEP after its end); null otherwise. A step is said
+// once Unity reports it shown (the customer has walked there): until then the clerk keeps the line before it, so the
+// clerk never says 付款處理中 to a customer still at the shelves (Aaron 12/22).
 let clerkFor = "";
-const clerkSaid = new Map(); // consumer -> its task and line last said
+const clerkSaid = new Map(); // consumer -> { task, line } last said
 function autoClerk() {
   if (sentPlay || !presenting || inTown || !hasTown()) return null;
+  const shown = new Map(scene.slots().map((x) => [x.consumer, x.shown]));
   for (const m of captionShown) {
-    const k = m.task + "|" + A.clerkStep(m).line;
-    if (clerkSaid.get(m.consumer) !== k) { clerkSaid.set(m.consumer, k); clerkFor = m.consumer; }
+    if (!shown.get(m.consumer)) continue;
+    const line = A.clerkStep(m).line, was = clerkSaid.get(m.consumer);
+    if (!was || was.task !== m.task || was.line !== line) { clerkSaid.set(m.consumer, { task: m.task, line }); clerkFor = m.consumer; }
   }
-  const m = captionShown.find((x) => x.consumer === clerkFor) || captionShown[captionShown.length - 1];
-  return m ? { at: "clerk", line: m.name + "，\n" + A.clerkStep(m).line, reply: "" } : null;
+  const said = (m) => { const x = clerkSaid.get(m.consumer); return x && x.task === m.task ? x.line : ""; };
+  const m = captionShown.find((x) => x.consumer === clerkFor && said(x)) || captionShown.findLast((x) => said(x));
+  return m ? { at: "clerk", line: m.name + "，\n" + said(m), reply: "" } : null;
 }
 // answer: the customer's answer i of the open talk; false when there is none (or a start already under way).
 function answer(i) {
@@ -1096,6 +1101,13 @@ function renderPresent(runs = (lastRuns && lastRuns.gen === creds.gen && lastRun
     receipt: A.showReceipt(scene.snapshot(s.consumer), traits, chainOf(s)), task: s.task,
     // The screen plays the steps in order: when it trails, where the real task already is.
     ahead: scene.behind(s.consumer) ? A.showCustomer(s.consumer, scene.latest(s.consumer), delegationOf(s.task), traits).caption : "" }));
+  // A venue stays 交易中 until its customers' transactions are over by their steps: the Agent's own process ends at
+  // its request, long before the payment (Aaron 12/22).
+  for (const m of custs) {
+    const r = runs.find((x) => x.task_id === m.task);
+    const v = r && m.steps[0].state === "done" && !A.clerkStep(m).ended && venues.find((x) => x.k === (r.scene || "data"));
+    if (v) v.busy = true;
+  }
   renderCaption(custs);
   renderTalk(); // the clerk of 一起開始 follows the lines just shown
   const town = hasTown() && inTown;
@@ -2064,7 +2076,9 @@ async function pollA2Waiting(c) {
 }
 
 // a2Item: the newest pending item of the selected customer; else the
-// newest item of its newest run (its result).
+// newest item of its newest run (its result): a newer run with no Ask shows
+// none, never the venue before's (Aaron 12/22). Before any run is listed,
+// the newest item.
 function a2Item() {
   const a = lastA2;
   if (!a || a.gen !== creds.gen || !a.items || a.consumer !== currentConsumer()) return null;
@@ -2072,7 +2086,7 @@ function a2Item() {
   if (pending) return pending;
   const runs = (lastRuns && lastRuns.gen === creds.gen && lastRuns.runs) || [];
   const run = runs.find((r) => r.consumer_id === a.consumer);
-  return (run && a.items.find((x) => x.task_id === run.task_id)) || a.items[0] || null;
+  return run ? a.items.find((x) => x.task_id === run.task_id) || null : a.items[0] || null;
 }
 
 const a2Target = (item) => A.approvalTarget(creds.gen, "a2", item);
