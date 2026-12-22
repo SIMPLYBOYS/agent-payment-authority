@@ -655,6 +655,17 @@ test("clerkTalk: the clerk asks; the talk starts only what the button starts (Aa
   assert.deepEqual(A.clerkTalk("街角烘焙咖啡", A.venueStart([], [], true), true).choices.map((c) => c.key), ["later"]);
 });
 
+test("venueExtras: a venue's scenarios besides its start's, by their short names (Aaron 12/23)", () => {
+  const cat = JSON.parse(readFileSync(new URL("../../testdata/demo/scenarios-p2.json", import.meta.url))).scenarios;
+  const pair = (k) => ["consumer-a", "consumer-b"].map((c) => cat.find((x) => x.scene === k && x.consumer_id === c)).filter(Boolean);
+  const names = (k) => A.venueExtras(cat, k, pair(k)).map((sc) => [sc.id, A.extraName(sc)]);
+  assert.deepEqual(names("books"), [["books-fooled-a", "被誘導的 Agent"]]);
+  assert.deepEqual(names("mart"), [["mart-spree-a", "暴衝的 Agent"]]);
+  assert.deepEqual(names("post"), [["post-flagged-a", "劃撥給網拍賣家"]]);
+  assert.deepEqual(names("cafe"), [], "a venue with none offers none");
+  assert.deepEqual(A.venueExtras(cat, "subway", []), [], "a subway pass is opened at a gate, never started");
+});
+
 test("clerkStep: the clerk says where the customer's transaction is, by its five steps", () => {
   const m = (...st) => ({ steps: st.map(([state, text = ""]) => ({ state, text })) });
   const say = (x) => Object.entries(A.CLERK_STEP).find(([, v]) => v === A.clerkStep(x).line)[0];

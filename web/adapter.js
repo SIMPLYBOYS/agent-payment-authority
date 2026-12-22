@@ -236,7 +236,7 @@ export function scene(snapshot) {
     approved: cur && cur.closedSeq, approval_denied: cur && cur.closedSeq, superseded: cur && cur.closedSeq };
   const cause = cur && cur.pay ? cur.paySeq : causeOf[phase];
   return { phase, label: labels[phase] || UNKNOWN, notes, po: shown, verdict: d ? d.policy_verdict || "" : "", reason: d ? d.reason || null : null,
-    cause: Number.isInteger(cause) && cause > 0 ? cause : 0, end: firstEnd, revoked, unity: cur && cur.pay ? phase : paidApproval ? "approved" : UNITY_PHASE[phase] || phase };
+    cause: Number.isInteger(cause) && cause > 0 ? cause : 0, end: firstEnd, revoked, count: purchases.size, unity: cur && cur.pay ? phase : paidApproval ? "approved" : UNITY_PHASE[phase] || phase };
 }
 
 // fresh returns the sequences not seen before and marks them seen: an event
@@ -543,6 +543,15 @@ export function venueStart(pair, runs, single) {
     : free.length < pair.length ? "交易中的客人不重開；其他客人先確認委託，再開始" : "每位客人先確認委託，再各自開始";
   return { pair: free, title };
 }
+
+// venueExtras (Aaron 12/23: 加演): a venue's scenarios besides the ones its start takes (pair: the first per
+// customer), in the catalog's order: a simulation or a refusal shown on request.
+export function venueExtras(scenarios, venue, pair) {
+  const main = new Set((pair || []).map((sc) => sc.id));
+  return (scenarios || []).filter((sc) => (sc.scene || "data") === venue && !main.has(sc.id) && !sc.transit);
+}
+// extraName: an extra scenario's short name: its label after the venue's name, before its note.
+export const extraName = (sc) => String(sc.label || sc.id).replace(/^[^：]*：/, "").replace(/（.*$/, "");
 
 // clerkTalk (Aaron 11/14: free roam, the walked customer talks to the clerk at
 // the counter): what the clerk says and the customer's choices, from
@@ -1253,7 +1262,9 @@ export function showCustomer(consumer, snapshot, delegation, traits = {}) {
     const who = confirmedBy(snapshot, traits);
     set(0, "done", who ? who + "：" + terms : d && d.task_budget ? "客人交代 Agent：" + terms : "客人已交代 Agent 預算與範圍");
     if (ph === "empty" || ph === "entered") set(1, "now", "Agent 正在挑選商品");
-    else set(1, "done", "Agent 選好商品，報價 " + usdc(p && p.amount) + (p && p.credential && p.credential.credential_schema === "apa.credential.v2" ? "；這間店看到：" + claimsText(p.credential.claims) + sourceNote(task, p) : ""));
+    else set(1, "done", "Agent 選好商品，報價 " + usdc(p && p.amount) + (p && p.credential && p.credential.credential_schema === "apa.credential.v2" ? "；這間店看到：" + claimsText(p.credential.claims) + sourceNote(task, p) : "")
+      // A task with several purchases shows its latest: which one it is (the corner store's runaway Agent, Aaron 12/23).
+      + (sc.count > 1 ? "；這個任務的第 " + sc.count + " 筆請購" : ""));
   }
   const g = p && p.approval && p.approval.grant;
   // approved: by the record's own method; a simulated approval is the host's, never the person's.

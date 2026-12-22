@@ -114,6 +114,7 @@ namespace APA
                 case "APPROVER_UNAVAILABLE": return "沒有可核准的人";
                 case "VOICE_CHALLENGE_FAILED": return "唸的內容或聲音不符";
                 case "VELOCITY_LIMIT": return "短時間內請購太多次"; // docs/commercial-velocity.md
+                case "PAYEE_FLAGGED": return "\u6536\u6b3e\u4eba\u5728\u98a8\u96aa\u540d\u55ae\u4e0a"; // docs/commercial-kyt.md: the page's own words (PLAIN, web/adapter.js)
                 case "APPROVER_DENIED": return "核准者拒絕";
                 default: return "";
             }

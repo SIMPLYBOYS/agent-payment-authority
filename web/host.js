@@ -1112,7 +1112,7 @@ function renderPresent(runs = (lastRuns && lastRuns.gen === creds.gen && lastRun
   renderTalk(); // the clerk of 一起開始 follows the lines just shown
   const town = hasTown() && inTown;
   const key = JSON.stringify([venues, venue, town, hasTown(), sentPlay, custs, starting, simulating, $("run-status").textContent, active.map((r) => r.consumer_id),
-    deviceDelegations() && custs.map((m) => (runs.find((r) => r.task_id === m.task) || {}).delegation_id), [...revoked]]);
+    deviceDelegations() && custs.map((m) => (runs.find((r) => r.task_id === m.task) || {}).delegation_id), [...revoked], allScenarios().map((sc) => sc.id)]);
   if (key === shownPresent) return;
   shownPresent = key;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -1138,6 +1138,18 @@ function renderPresent(runs = (lastRuns && lastRuns.gen === creds.gen && lastRun
       go.title = st.title;
       go.addEventListener("click", () => startAll(st.pair));
       li.append(go);
+      // 加演 (Aaron 12/23): the venue's other scenarios (a fooled Agent, a flagged payee, a runaway Agent), each
+      // started on its own for its customer as its button on the Agent card starts it, which presenting hides.
+      for (const sc of A.venueExtras(allScenarios(), x.k, pairFor(x.k)).filter((e) => !sentPlay || e.consumer_id === sentPlay)) {
+        const one = A.venueStart([sc], runs, true);
+        const more = el("button", "venue-more", "加演：" + A.extraName(sc) + "（客人 " + short(sc.consumer_id) + "）");
+        more.type = "button";
+        more.dataset.scenario = sc.id;
+        more.disabled = starting || simulating || !one.pair.length;
+        more.title = String(sc.label || sc.id) + (one.pair.length ? "" : "：" + one.title);
+        more.addEventListener("click", () => startAll(one.pair));
+        li.append(more);
+      }
     }
     return li;
   })));

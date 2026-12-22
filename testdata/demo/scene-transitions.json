@@ -826,6 +826,23 @@
      "label": "不符合這間店的要求，已拒絕，離店", "cause": 3, "end": ""
     }
    ]
+  },
+  {
+   "name": "a payee on the demo risk list (docs/commercial-kyt.md): the page's words and Unity's are the same",
+   "steps": [
+    {
+     "m": {
+      "phase": "denied",
+      "cause_seq": 3,
+      "task_end": "",
+      "seq": 3,
+      "reason": "PAYEE_FLAGGED"
+     },
+     "rule": 1,
+     "browse": true,
+     "label": "收款人在風險名單上，已拒絕，離店", "cause": 3, "end": ""
+    }
+   ]
   }
  ]
 }

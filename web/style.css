@@ -356,6 +356,8 @@ body[data-present="on"] .side { display: contents; }
 .venue-item small { display: block; font-weight: 400; font-size: 12px; color: var(--soft, #6e675b); }
 .venue-item .state { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #efe7da; color: var(--soft, #6e675b); }
 .venue-item .state[data-state="busy"] { background: var(--accent, #e0582f); color: #fff; }
+.venue-more { display: block; margin: 0 0 8px 52px; background: transparent; color: var(--ink, #1d1a15); border: 1.5px solid currentColor; border-radius: 999px; padding: 6px 13px; font: 600 13px/1.2 inherit; cursor: pointer; }
+.venue-more:disabled { opacity: .45; cursor: default; }
 .venue-go { margin: 4px 0 10px 52px; background: var(--ink, #1d1a15); color: #fff; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; }
 .present-town { margin: 8px 0 0; background: none; border: 1px solid #d9cfbf; border-radius: 999px; padding: 6px 14px; color: var(--ink, #1d1a15); font-weight: 600; }
 .present-play { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }

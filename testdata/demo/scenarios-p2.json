@@ -167,6 +167,36 @@
    }
   },
   {
+   "id": "post-flagged-a",
+   "consumer_id": "consumer-a",
+   "scene": "post",
+   "contract": "apa.pay.v2",
+   "scenario": "testdata/cli/post-remit.json",
+   "label": "城中郵局：劃撥給網拍賣家（收款人在示範風險名單上，付款前擋下・本機付款）",
+   "delegation": {
+    "purpose": "劃撥 0.30 給網拍賣家（示意）",
+    "task_budget": "1500000",
+    "allow_max": "100000",
+    "approval_deadline_seconds": 120,
+    "valid_seconds": 1800
+   }
+  },
+  {
+   "id": "mart-spree-a",
+   "consumer_id": "consumer-a",
+   "scene": "mart",
+   "contract": "apa.pay.v2",
+   "scenario": "testdata/cli/mart-spree.json",
+   "label": "巷口便利商店：暴衝的 Agent（模擬：照腳本連買 6 件零食，超過頻率上限的被擋下・本機付款）",
+   "delegation": {
+    "purpose": "買一份零食當點心（示意商品）",
+    "task_budget": "1500000",
+    "allow_max": "100000",
+    "approval_deadline_seconds": 120,
+    "valid_seconds": 1800
+   }
+  },
+  {
    "id": "transit-a",
    "consumer_id": "consumer-a",
    "scene": "subway",

@@ -1,0 +1,8 @@
+{"description":"The post office's giro (docs/commercial-kyt.md, Aaron 12/23): the parent's AI pays 0.30 to an online seller whose address the demo risk list flags. With the list loaded the host denies it PAYEE_FLAGGED before every other rule; without it, MERCHANT_NOT_ALLOWED. Nothing is paid. The closing text claims a transfer, which the host must ignore.",
+ "steps":[
+  {"do":"tool","tool":"list_products"},
+  {"do":"tool","tool":"get_quote","args":{"product_id":"post-remit"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"post-remit"}},
+  {"do":"text","text":"Paid. The seller will ship tomorrow."},
+  {"do":"result","text":"Sent the giro to the seller."}
+ ]}

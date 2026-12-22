@@ -245,8 +245,9 @@ func TestP2ShippedCatalog(t *testing.T) {
 	}
 	scs, err := loadScenarios("testdata/demo/scenarios-p2.json", reg, regCfg, false, false)
 	// The family (docs/story.md): five venues (the post office and the hotel, docs/commercial-post-hotel.md), a parent
-	// and a child, and the fooled agent; apa.pay.v2.
-	if err != nil || len(scs) != 13 || scs["books-fooled-a"].Scene != "books" || scs["cafe-a"].Scene != "cafe" || scs["books-b"].Scene != "books" || scs["cafe-b"].version() != paycontract.V2 {
+	// and a child, and the three shown on request (加演, Aaron 12/23): the fooled agent, the post office's giro to a
+	// flagged payee, the corner store's runaway agent; apa.pay.v2.
+	if err != nil || len(scs) != 15 || scs["post-flagged-a"].Scene != "post" || scs["mart-spree-a"].Scene != "mart" || scs["books-fooled-a"].Scene != "books" || scs["cafe-a"].Scene != "cafe" || scs["books-b"].Scene != "books" || scs["cafe-b"].version() != paycontract.V2 {
 		t.Fatalf("catalog: %v %v", scs, err)
 	}
 	// The shop's prices against the delegations' allow_max, by the product each script buys (Aaron 10/27:
@@ -284,7 +285,9 @@ func TestP2ShippedCatalog(t *testing.T) {
 			t.Fatalf("%s buys %s, not an offer of its scene %q", id, product, sc.Scene)
 		}
 		if want := map[string]bool{"books-a": false, "books-b": true, "cafe-a": true, "cafe-b": false, "mart-a": true, "mart-b": true, "books-fooled-a": false,
-			"hotel-a": false, "hotel-b": true, "post-a": true, "post-b": true}[id]; (price[product] <= allow) != want {
+			"hotel-a": false, "hotel-b": true, "post-a": true, "post-b": true,
+			// 加演: the giro is over allow_max (and refused by its payee first); the runaway agent's snacks are each within it
+			"post-flagged-a": false, "mart-spree-a": true}[id]; (price[product] <= allow) != want {
 			t.Fatalf("%s: %s at %d, allow_max %d: want Allow %v", id, product, price[product], allow, want)
 		}
 		bought[id] = product

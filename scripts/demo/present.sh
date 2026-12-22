@@ -89,6 +89,10 @@ payments=${APA_PRESENT_PAYMENTS:-}
 # (its merchants are the testnet shop's address); default the demo's own.
 profile=${APA_PRESENT_PROFILE:-}
 [ -z "$profile" ] || [ -f "$profile" ] || stop "APA_PRESENT_PROFILE=${profile} 不是檔案"
+# APA_PRESENT_RISK_LIST (fake): the demo risk list the Policy screens payees against (docs/commercial-kyt.md);
+# default none.
+risk=${APA_PRESENT_RISK_LIST:-}
+[ -z "$risk" ] || [ -f "$risk" ] || stop "APA_PRESENT_RISK_LIST=${risk} 不是檔案"
 [ -z "$payments" ] || [ -n "$signer" ] || stop "APA_PRESENT_PAYMENTS 需要 APA_APPROVALS_SIGNER（同一個 Signer 也簽付款）"
 [ -z "$payments" ] || [ -f "$payments" ] || stop "APA_PRESENT_PAYMENTS=${payments} 不是檔案"
 [ -z "$payments" ] || [ -S "$signer" ] || stop "APA_APPROVALS_SIGNER=${signer} 不是 socket：先啟動 apa-signer serve（本機 anvil：scripts/demo/p2-dev.sh；testnet：/opt 的 serve，docs/commercial-p2b.md 6.1），或檢查它是否還在執行"
@@ -209,6 +213,7 @@ else
 	[ -z "$creds" ] || set -- "$@" --credential-dir "$cred"
 	[ -z "$payments" ] || set -- "$@" --payments "$payments"
 	[ -z "$profile" ] || set -- "$@" --profile "$profile"
+	[ -z "$risk" ] || set -- "$@" --risk-list "$risk"
 	APA_ADDR=$addr APA_DB_PATH=$db/fake.db APA_DEMO_TOKEN_FILE=$w/tok/tokens.json "$w/demo" \
 		--fake-cli "$w/fake-claude" --scenarios "${APA_PRESENT_SCENARIOS:-testdata/demo/scenarios.json}" --registry "$registry" \
 		--trace-dir "$runs" --unity-build "$proj/Build/WebGL/Build" --pairing --ready-file "$w/ready.json" "$@" &

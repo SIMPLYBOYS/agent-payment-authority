@@ -4,7 +4,7 @@
 // in a new 0700 temporary directory, removed at the end; nothing under var/ is read or written but the Foundry
 // tools (var/tools); the chain is a fresh anvil on its own port; the approver is a CDP virtual authenticator.
 //
-//   node scripts/video/film.mjs [--stage up|sample|full|fooled|transit|revoke|clerk|ekyc] [--ekyc SESSION] [--out DIR]
+//   node scripts/video/film.mjs [--stage up|sample|full|fooled|transit|revoke|clerk|extra|ekyc] [--ekyc SESSION] [--out DIR]
 //
 // --ekyc SESSION (docs/commercial-ekyc.md): the customers' attributes from that finished Didit verification
 // (apa-issuer ekyc --session, the key file var/ekyc/didit-sandbox.key: the one thing read under var/ besides the
@@ -293,6 +293,47 @@ async function clerk(b) {
   log("film: clerk " + seen + " lines sent, " + shots + " screenshots in " + out);
 }
 
+// extra (加演, Aaron 12/23): one of a venue's scenarios shown on request (--scenario: post-flagged-a, mart-spree-a,
+// books-fooled-a), started by its own button under the venue's start while presenting; filmed until its customer's
+// venue is no longer 交易中 (--hold seconds more); full.mp4, the clerk's lines and what the Store says of each purchase.
+async function extra(b, demo) {
+  const id = arg("--scenario", "post-flagged-a"), venue = id.split("-")[0];
+  const click = (sel) => b.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`);
+  log("film: presenting " + (await click("#present-toggle")));
+  await sleep(4000);
+  await b.evaluate(SAY_HOOK);
+  await click(`button.venue-item[data-venue="${venue}"]`);
+  await sleep(3500);
+  const frames = join(out, "full-frames");
+  const stop = capture(b, frames);
+  const t0 = Date.now() / 1000;
+  const marks = {};
+  const mark = (k) => { marks[k] = +(Date.now() / 1000 - t0).toFixed(2); log("film: " + k + " at " + marks[k] + " s"); };
+  await sleep(1500);
+  mark("start");
+  if (!(await click(`button.venue-more[data-scenario="${id}"]`))) throw new Error(id + ": no 加演 button in " + venue);
+  const busy = `(document.querySelector('button.venue-item[data-venue="${venue}"] .state') || {}).dataset?.state === "busy"`;
+  if (!(await b.waitFor(busy, 60000))) throw new Error(id + ": the venue never showed 交易中");
+  mark("busy");
+  for (const end = Date.now() + 240000; Date.now() < end && await b.evaluate(busy);) await sleep(500);
+  mark("over");
+  await sleep(+arg("--hold", "8") * 1000);
+  mark("end");
+  for (const m of await b.evaluate(`window.apaSaid`)) if (m.line) log("film: say " + JSON.stringify(m.line));
+  const host = demo.tokens().host;
+  const get = async (path) => (await fetch("http://" + HOST + path, { headers: { Authorization: "Bearer " + host } })).json();
+  for (const r of ((await get("/api/host/runs")).runs || [])) {
+    for (const p of (await get("/api/tasks/" + r.task_id)).purchases || []) {
+      const d = p.decision || {}, pay = p.payment || {};
+      log("film: outcome " + r.scenario + " " + (p.resource_url || "").replace(/^.*\/scenes\//, "") + ": " + (d.policy_verdict || "-") + " " + (d.reason || "") + "; payment " + (pay.state || pay.status || "-"));
+    }
+  }
+  const got = await stop();
+  writeFileSync(join(out, "marks.json"), JSON.stringify(marks, null, 1));
+  encode(got, frames, join(out, "full.mp4"));
+  log("film: " + join(out, "full.mp4"));
+}
+
 // transit (docs/commercial-transit.md, docs/commercial-atm.md, Aaron 11/9): customer A walked in game mode, each walk
 // a click there (Unity's Walk): to the street's ATM (test USDC minted), down the subway's stairs, on through the
 // shopping street's gate to the train (the first time the pass is opened on the device, then the first fare), the
@@ -505,7 +546,9 @@ try { stack: {
   else execFileSync(join(bin, "apa-issuer"), ["subjects", "--dir", cred, "--subjects", SUBJECTS]);
   const state = join(tmp, "state");
   demo = startDemo({ repo, bin, catalog: join(repo, "testdata/demo/scenarios-p2.json"), unityBuild: join(repo, "unity/AgentPaymentAuthority/Build/WebGL/Build"), state, home, addr: HOST,
-    extra: ["--registry", join(chain, "registry.json"), "--payments", payments, "--approvals-signer", sock, "--authenticator-source", "virtual", "--credential-dir", cred] });
+    extra: ["--registry", join(chain, "registry.json"), "--payments", payments, "--approvals-signer", sock, "--authenticator-source", "virtual", "--credential-dir", cred,
+      // as make present-p2: the rate limit (5 in 10 minutes) and the demo risk list, for the venues' 加演
+      "--profile", join(repo, "testdata/policy/p2-local-profile.json"), "--risk-list", join(repo, "testdata/kyt/demo-risk-list.json")] });
   await demo.ready();
   log("film: Host ready");
 
@@ -551,6 +594,7 @@ try { stack: {
   else if (stage === "transit") await transit(b);
   else if (stage === "revoke") await revoke(b);
   else if (stage === "clerk") await clerk(b);
+  else if (stage === "extra") await extra(b, demo);
   else if (stage !== "up") throw new Error("stage " + stage + " is not written yet");
 } } finally {
   if (b) b.close();

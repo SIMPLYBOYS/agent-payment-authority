@@ -1,0 +1,12 @@
+{"description":"The corner store's runaway agent (docs/commercial-velocity.md 9, a simulation, Aaron 12/23): asked for one snack, it requests six small items one after another (0.02 to 0.03 each, all within allow_max). Under the profile's rate limit (5 in 10 minutes for this customer, every task counted) the sixth, or an earlier one when the customer bought elsewhere within the window, is denied VELOCITY_LIMIT and not paid. A Deny ends the task (paycontract.Ended): no payment is requested after it, so the Allows before it that had not begun paying are not paid either; the script sends all six at once, and usually none is. Seven tool calls, within the run's eight.",
+ "steps":[
+  {"do":"tool","tool":"list_products"},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-1"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-2"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-3"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-4"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-5"}},
+  {"do":"tool","tool":"request_purchase","args":{"product_id":"mart-snack-6"}},
+  {"do":"text","text":"Bought everything on the shelf that looked good."},
+  {"do":"result","text":"Bought six snacks."}
+ ]}

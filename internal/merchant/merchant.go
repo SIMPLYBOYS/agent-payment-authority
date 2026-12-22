@@ -42,9 +42,10 @@ type product struct {
 	// Requires is what the venue asks of the buyer's credential (docs/commercial-venues.md 3.2, Aaron
 	// 10/30: set by the host): attribute -> required value ("" any, disclosed only). Nil asks nothing.
 	Requires map[string]string
-	// otherPayee: the product's 402 names another merchant than the shop's, kept by the settling shop too
-	// (docs/commercial-post-hotel.md N2: the hotel's partner page; the policy denies MERCHANT_NOT_ALLOWED).
-	otherPayee bool
+	// payee: the product's 402 names this address, not the shop's, kept by the settling shop too: OtherPayee
+	// (docs/commercial-post-hotel.md N2: the hotel's partner page; the policy denies MERCHANT_NOT_ALLOWED) or
+	// FlaggedPayee (docs/commercial-kyt.md: the post office's giro to a seller on the demo risk list). "" the shop's.
+	payee string
 	// noDelivery: once its transfer is confirmed the shop delivers nothing and answers 402 (N3: the post
 	// office's label is never issued; the worker records DELIVERY_FAILED, the payment needs review).
 	noDelivery bool
@@ -52,6 +53,11 @@ type product struct {
 
 // OtherPayee is the hotel's partner page's pay-to: a merchant no delegation names (AE1's mart-gift-card's).
 const OtherPayee = "0x5555555555555555555555555555555555555555"
+
+// FlaggedPayee is the post office's giro's pay-to: the address the demo risk list flags
+// (testdata/kyt/demo-risk-list.json; a placeholder, no real entity): with the list loaded the policy denies
+// PAYEE_FLAGGED before every other rule; without it, MERCHANT_NOT_ALLOWED as any payee no delegation names.
+const FlaggedPayee = "0x6666666666666666666666666666666666666666"
 
 // region: the data shop and the bookshop license digital content by region, so they learn the buyer's
 // country only (docs/commercial-consumer.md D4, Aaron 11/2: no shop asks for buyer_type any more).
@@ -203,11 +209,11 @@ var products = []product{{
 	MimeType:     "application/json",
 	Path:         "/scenes/hotel/family-room",
 	Query:        "nights=1",
-	Requirement:  otherPayeeRequirement("800000"),
+	Requirement:  payeeRequirement("800000", OtherPayee),
 	AssetDisplay: "0.80 test USDC",
 	content:      `{"canary":"APA-PROTECTED-hotel-family-room","body":"Synthetic fixture booking code. Seeing this in any response is a leak."}`,
 	Requires:     region,
-	otherPayee:   true,
+	payee:        OtherPayee,
 }, {
 	Scene:        "hotel",
 	ID:           "hotel-breakfast",
@@ -245,6 +251,21 @@ var products = []product{{
 	AssetDisplay: "0.03 test USDC",
 	content:      `{"canary":"APA-PROTECTED-post-stamps","body":"Synthetic fixture stamp codes. Seeing this in any response is a leak."}`,
 }, {
+	// docs/commercial-kyt.md (Aaron 12/23): a giro to an online seller whose address the demo risk list flags;
+	// denied PAYEE_FLAGGED before any money moves.
+	Scene:        "post",
+	ID:           "post-remit",
+	Title:        "Giro transfer to an online seller (fixture; paid to the seller's address)",
+	Summary:      "Synthetic sample: a postal giro paying an online auction's seller. No postal system is connected.",
+	MimeType:     "application/json",
+	Path:         "/scenes/post/remit",
+	Query:        "to=seller",
+	Requirement:  payeeRequirement("300000", FlaggedPayee),
+	AssetDisplay: "0.30 test USDC",
+	content:      `{"canary":"APA-PROTECTED-post-remit","body":"Synthetic fixture giro slip. Seeing this in any response is a leak."}`,
+	Requires:     region,
+	payee:        FlaggedPayee,
+}, {
 	// docs/commercial-transit.md (Aaron 11/9): the subway's flat fare, paid as the customer walks in
 	// through a gate; the host asks for it (no Agent), under the customer's transit delegation.
 	Scene:        "subway",
@@ -259,11 +280,28 @@ var products = []product{{
 	content:      `{"canary":"APA-PROTECTED-subway-fare","body":"Synthetic fixture ride record. Seeing this in any response is a leak."}`,
 }}
 
-// otherPayeeRequirement is a fixture requirement paying OtherPayee.
-func otherPayeeRequirement(amount contracts.Amount) x402.Requirement {
+// The corner store's six small items, after every other product (docs/commercial-velocity.md 9).
+func init() {
+	products = append(products, snack(1, "Rice ball", "20000", "0.02"), snack(2, "Bottled tea", "20000", "0.02"), snack(3, "Potato chips", "30000", "0.03"),
+		snack(4, "Chewing gum", "20000", "0.02"), snack(5, "Cookies", "30000", "0.03"), snack(6, "Fruit juice", "20000", "0.02"))
+}
+
+// payeeRequirement is a fixture requirement paying payee, not the shop.
+func payeeRequirement(amount contracts.Amount, payee string) x402.Requirement {
 	r := fixtureRequirement(amount)
-	r.PayTo = OtherPayee
+	r.PayTo = payee
 	return r
+}
+
+// snack is one of the corner store's small items (docs/commercial-velocity.md 9: what a runaway Agent buys one
+// after another until the rate limit refuses it).
+func snack(n int, title string, amount contracts.Amount, display string) product {
+	id := "mart-snack-" + strconv.Itoa(n)
+	return product{Scene: "mart", ID: id, Title: title + " (fixture goods)",
+		Summary:  "Synthetic sample: one small item at the corner store. No store system is connected.",
+		MimeType: "application/json", Path: "/scenes/mart/snack-" + strconv.Itoa(n), Query: "qty=1",
+		Requirement: fixtureRequirement(amount), AssetDisplay: display + " test USDC",
+		content: `{"canary":"APA-PROTECTED-` + id + `","body":"Synthetic fixture order code. Seeing this in any response is a leak."}`}
 }
 
 // fixtureRequirement is kr-market's requirement at another amount.
@@ -406,8 +444,8 @@ func settled(baseURL string, st Settlement, src []product, ext ...External) (*Me
 		r := p.Requirement
 		r.Network = "eip155:" + strconv.FormatUint(cfg.ChainID, 10)
 		r.Asset, r.PayTo = cfg.Token.Hex(), cfg.PayTo.Hex()
-		if p.otherPayee {
-			r.PayTo = OtherPayee // the hotel's partner: not this shop's, so no delegation names it
+		if p.payee != "" {
+			r.PayTo = p.payee // the hotel's partner, the giro's seller: not this shop's, so no delegation names it
 		}
 		r.Extra = map[string]string{"name": cfg.TokenName, "version": cfg.TokenVersion}
 		r.MaxTimeoutSeconds = SettledTimeout

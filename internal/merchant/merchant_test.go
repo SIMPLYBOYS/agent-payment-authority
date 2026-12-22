@@ -14,6 +14,7 @@ import (
 
 	"github.com/SIMPLYBOYS/agent-payment-authority/internal/contracts"
 	"github.com/SIMPLYBOYS/agent-payment-authority/internal/eth"
+	"github.com/SIMPLYBOYS/agent-payment-authority/internal/kyt"
 	"github.com/SIMPLYBOYS/agent-payment-authority/internal/x402"
 )
 
@@ -231,8 +232,12 @@ func TestFixtureMatchesRegistry(t *testing.T) {
 	reg := registry(t)
 	for _, p := range products {
 		q := p.Requirement
-		if want := map[bool]string{false: c.MerchantPayTo, true: OtherPayee}[p.otherPayee]; q.PayTo != want {
-			t.Errorf("%s payTo %s, want %s (the registry merchant, or the hotel partner's for otherPayee)", p.ID, q.PayTo, want)
+		want := c.MerchantPayTo
+		if p.payee != "" {
+			want = p.payee
+		}
+		if q.PayTo != want {
+			t.Errorf("%s payTo %s, want %s (the registry merchant, or the product's own payee)", p.ID, q.PayTo, want)
 		}
 		asset, ok := reg.TrustedAsset(strings.TrimPrefix(q.Network, "eip155:"), q.Asset)
 		if !ok || q.Extra["name"] != asset.EIP712Name || q.Extra["version"] != asset.EIP712Version {
@@ -556,6 +561,15 @@ func offerOf(t *testing.T, m *Merchant, id string) offer {
 	return offer{}
 }
 
+// docs/commercial-kyt.md: the post office's giro pays the address the demo risk list flags, so the host that loads
+// the list denies it PAYEE_FLAGGED; the hotel's partner is not on it (its refusal is the shop list's).
+func TestTheGirosPayeeIsOnTheDemoRiskList(t *testing.T) {
+	l, err := kyt.Load("../../testdata/kyt/demo-risk-list.json")
+	if err != nil || !l.Flagged(FlaggedPayee) || l.Flagged(OtherPayee) {
+		t.Fatalf("the demo risk list: %v; flags the giro's payee %v, the hotel partner's %v", err, l.Flagged(FlaggedPayee), l.Flagged(OtherPayee))
+	}
+}
+
 // docs/commercial-post-hotel.md N2: the settling shop offers every product to its own payee but the hotel's room,
 // whose 402 names its booking partner's (OtherPayee): a payee no delegation names, so the policy denies it.
 func TestSettledShopKeepsTheHotelPartnersPayee(t *testing.T) {
@@ -563,15 +577,15 @@ func TestSettledShopKeepsTheHotelPartnersPayee(t *testing.T) {
 	others := 0
 	for _, o := range m.offers {
 		want := shop.Hex()
-		if o.otherPayee {
-			want, others = OtherPayee, others+1
+		if o.payee != "" {
+			want, others = o.payee, others+1
 		}
 		if o.Requirement.PayTo != want || !strings.Contains(string(o.accepts), want) {
 			t.Errorf("%s pays %s (accepts %s), want %s", o.ID, o.Requirement.PayTo, o.accepts, want)
 		}
 	}
-	if others != 1 || !offerOf(t, m, "hotel-family-room").otherPayee {
-		t.Fatalf("%d offers name another payee; want the hotel's room only", others)
+	if others != 2 || offerOf(t, m, "hotel-family-room").payee != OtherPayee || offerOf(t, m, "post-remit").payee != FlaggedPayee {
+		t.Fatalf("%d offers name another payee; want the hotel's room and the post office's giro", others)
 	}
 }
 

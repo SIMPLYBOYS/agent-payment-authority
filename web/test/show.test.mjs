@@ -109,6 +109,17 @@ test("a task's end stops what had not started; a payment under way goes on", () 
   assert.equal(going.steps[3].text, "已送出付款，等鏈上確認（第 2 筆）（任務已結束，付款照常完成）");
 });
 
+test("a task with several purchases says which one the steps show (the runaway Agent, Aaron 12/23)", () => {
+  const second = [...base("Allow", "WITHIN_ALLOW_MAX"), ev(4, "PURCHASE_PROPOSED", { purchase_order_id: "po-2" }),
+    ev(5, "POLICY_DECIDED", { purchase_order_id: "po-2", decision: { version: A.V1, policy_verdict: "Deny", reason: "VELOCITY_LIMIT", approval_status: "", payment_status: "" } })];
+  const s = snap(second);
+  s.task.purchases.push({ purchase_order_id: "po-2", amount: "20000" });
+  const m = A.showCustomer("consumer-a", s, DLG, {});
+  assert.equal(m.steps[1].text, "Agent 選好商品，報價 0.02 USDC；這個任務的第 2 筆請購");
+  assert.deepEqual([m.steps[2].state, m.steps[2].text], ["fail", "短時間內請購太多次，已拒絕"]);
+  assert.ok(!A.showCustomer("consumer-a", snap(base("Allow", "WITHIN_ALLOW_MAX")), DLG, {}).steps[1].text.includes("筆請購"), "one purchase: nothing more said");
+});
+
 test("amounts are never rounded; any consumer has a name", () => {
   assert.equal(A.usdc("500000"), "0.50 USDC");
   assert.equal(A.usdc("104000"), "0.104 USDC");

@@ -26,3 +26,14 @@ KYH（認識本人）、KYA（認識 Agent）、KYT（認識交易）是業界�
 - **名單在啟動時讀一次**：Host 與 Signer 都要重啟才會換名單；任務開始後才被列入的收款人，重啟後的裁決才擋得到。
 - **Host 與 Signer 的名單是兩份設定**：要一致由人維護；Signer 那份在 `/opt` 的設定檔，要 Aaron 安裝。
 - **只篩收款方**：不篩付款錢包自己、也不看資金來源。
+
+## 5 城鎮裡的情境：郵局的劃撥（Aaron 12/23）
+
+之前五間店沒有一個情境會碰到風險名單。現在郵局多一個「加演」情境 `post-flagged-a`：
+
+- 家長的 Agent 在郵局劃撥 0.30 給網拍賣家（商品 `post-remit`）。賣家的收款地址是示範名單上的那一個（`merchant.FlaggedPayee`，佔位用，沒有指涉任何真實對象）。
+- Host 載入名單時，Policy 最先篩收款方：Deny `PAYEE_FLAGGED`，付款前就拒絕，錢沒有動。頁面與 Unity 的標籤都寫「收款人在風險名單上」（Unity 的字型補了「風、險、名」三個字）。
+- 和飯店的差別：飯店是「收款人不在商店名單」（`MERCHANT_NOT_ALLOWED`）；這裡演的是名單篩選。沒有載入名單的 Host 上，同一筆仍然被拒絕，原因會是 `MERCHANT_NOT_ALLOWED`。
+- **在哪裡載入名單**：`make demo-local`（`present-p2` 帶 `APA_PRESENT_RISK_LIST=testdata/kyt/demo-risk-list.json`）與拍影片的 harness。本機開發用 Signer 的設定（`scripts/demo/p2-signer-config.py`）也列了同一個地址當備援。testnet 的 Host 與 `/opt` 的 Signer 沒有載入，這個情境只在本機的 fake 展示。
+- **怎麼開始**：簡報模式進郵局，按「加演：劃撥給網拍賣家（客人 A）」（`docs/host-manual.md`）。
+- 測試：`TestTheGirosPayeeIsOnTheDemoRiskList`（劃撥的收款地址在示範名單上，飯店的不在）；共用向量多一個 `PAYEE_FLAGGED` 的案例，頁面與 Unity 的標籤同一句。
