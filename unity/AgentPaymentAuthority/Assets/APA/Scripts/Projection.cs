@@ -104,7 +104,7 @@ namespace APA
                 case "CREDENTIAL_INVALID": return "憑證檢查沒通過";
                 case "CREDENTIAL_REVOKED": return "憑證已撤銷";
                 case "CREDENTIAL_STATUS_UNAVAILABLE": return "憑證狀態無法確認";
-                case "CREDENTIAL_CLAIM_UNMET": return "\u4e0d\u7b26\u5408\u9019\u9593\u5e97"; // the venue matrix: the page's words as far as the font's subset goes (it lacks two of the rest)
+                case "CREDENTIAL_CLAIM_UNMET": return "\u4e0d\u7b26\u5408\u9019\u9593\u5e97\u7684\u8981\u6c42"; // the venue matrix: the page's own words (PLAIN, web/adapter.js)
                 case "AUTHORIZATION_EXPIRED": return "授權或報價已過期";
                 case "CONFIG_MISSING": return "缺少設定或憑證";
                 case "TASK_NOT_ACTIVE": return "任務已結束";

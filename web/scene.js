@@ -162,6 +162,7 @@ export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(
     s.target = tr.target;
     if (tr.rule <= 2 || !s.motion) s.motion = { rule: tr.rule, text: tr.text, first: !msg.animate, done: false };
     s.sent = msg;
+    s.labelled = false;
     unity.send2(msg);
   }
 
@@ -300,6 +301,10 @@ export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(
     rendered(r) {
       const s = slots.get(r.consumer);
       if (!s || !active || paused) return;
+      if (r.labelled) { // Unity's label reads what was sent; the move is not over
+        if (A.sameShown2(s.sent, r) && !s.labelled) { s.labelled = true; onChange(); }
+        return;
+      }
       s.report = r;
       if (s.motion && A.sameShown2(s.sent, r)) s.motion.done = true;
       onChange();
@@ -338,7 +343,9 @@ export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(
         const shown = s.shown || s.st.snapshot;
         const sc = shown ? A.scene(shown) : null;
         return { consumer: s.consumer, task: s.task, slot: s.slot, scene, seq: s.sent ? s.sent.seq : -1, phase: s.sent ? s.sent.phase : "",
-          label: sc ? sc.label : "", shown: A.sameShown2(s.sent, s.report), moving: !!(s.motion && s.motion.rule <= 2 && !s.motion.done && !s.motion.first), read: s.read };
+          label: sc ? sc.label : "", shown: A.sameShown2(s.sent, s.report),
+          labelled: !!s.labelled || A.sameShown2(s.sent, s.report), // the customer's label reads the step sent (a build without the report: when the move ends)
+          moving: !!(s.motion && s.motion.rule <= 2 && !s.motion.done && !s.motion.first), read: s.read };
       });
     },
   };

@@ -78,6 +78,9 @@ namespace APA
         // inside the shop so two customers never stand on one spot. Set by
         // the bridge, which resets the scene when it changes.
         [System.NonSerialized] public bool Multi;
+        // Labelled(consumer, gen): a moving customer's label now reads its target, the display segments over
+        // (the walk out may go on): the page's clerk speaks of the step from here, not from the move's end.
+        public System.Action<string, int> Labelled;
         public const float BAside = 0.45f, BLeft = 1.0f;
 
         // P is where a customer stands at a point: Point, and in version 2 B
@@ -167,6 +170,7 @@ namespace APA
         class Customer
         {
             public string id, name;
+            public bool told; // Labelled was reported for this move
             public GameObject go;
             public SpriteRenderer body;
             public TextMesh tag;
@@ -640,6 +644,7 @@ namespace APA
             c.arrived = false;
             c.wait = 0f;
             c.gen = gen;
+            c.told = false;
             c.done = done;
             if (!animate || plan.Count == 0) { Finish(c); return; } // 16.5 rule 1: a stored snapshot is not news
             c.seg = plan[0].seg;
@@ -923,6 +928,7 @@ namespace APA
             // segment's （動畫） mark and drops its explanation (the page's
             // card says it), so a walking label does not cover the other.
             var shown = Multi && c.seg == "browse" ? Browsing : Multi && c.seg == "counter" ? ToCounter : label;
+            if (Multi && !c.told && c.route != null && shown == label) { c.told = true; Labelled?.Invoke(c.id, c.gen); }
             c.tag.text = shown == "" ? c.name : c.name + "\n" + shown;
             // Kept inside the view: to the right of a customer on the left
             // half of the room, to the left on the right half.

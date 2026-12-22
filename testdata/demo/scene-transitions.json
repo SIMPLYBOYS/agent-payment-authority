@@ -809,6 +809,23 @@
      "label": "核准期限已過，離店", "cause": 5, "end": "revoked"
     }
    ]
+  },
+  {
+   "name": "a credential the venue refuses (docs/commercial-venues.md): the page's words and Unity's are the same",
+   "steps": [
+    {
+     "m": {
+      "phase": "denied",
+      "cause_seq": 3,
+      "task_end": "",
+      "seq": 3,
+      "reason": "CREDENTIAL_CLAIM_UNMET"
+     },
+     "rule": 1,
+     "browse": true,
+     "label": "不符合這間店的要求，已拒絕，離店", "cause": 3, "end": ""
+    }
+   ]
   }
  ]
 }

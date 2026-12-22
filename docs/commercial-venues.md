@@ -86,7 +86,7 @@ Agent 每次請購，都由 verifier 依「這間店要什麼」發出 challenge
 | V2 | 商品帶 `Requires`（`internal/merchant`）：資料研究室兩項要求 `buyer_type=business` 並揭露 `country`；便利商店新增「啤酒 6 罐」0.09，要求 `age_over_18=true`；咖啡店不要求。challenge 依商品要求，揭露 v2 憑證的對應屬性；驗證有效但不符要求時，紀錄仍是 `valid`、detail 記 `CLAIM_UNMET`，Policy 以 `CREDENTIAL_CLAIM_UNMET` Deny。v1 憑證遇到有要求的商品一律 `CLAIM_UNMET`。揭露的屬性放在 `CREDENTIAL_VERIFIED` 事件的 `claims`；**不改 Store 的資料表**（舊資料庫不用升級） | 完成 |
 | V3 | 城鎮 live 目錄加 `town-mart-a`、`town-mart-b`（A、B 都買啤酒）；fake 的 ux3 目錄加 `mart-beer-a`、`-b`；`present.sh` 每次開場寫入兩位客人的屬性（都是台灣的企業買方；B 未滿 18 歲） | 完成；Unity 的便利商店房間沿用 ux3 的 |
 | V4 | checker e1a.3 的 E2：v2 憑證揭露的屬性必須正好等於商品的要求（最少揭露），而且只有在不符要求時才是 `CLAIM_UNMET`；`CLAIM_UNMET` 的請購不得交付。v1 紀錄（E1-a、S4、S5）照舊：S4 的證據包在 e1a.3 下 E2 仍是 PASS | 完成 |
-| V5 | 主持人頁的請購卡片「這間店看到：企業買方、國家 台灣」；展示視窗第 2 步同一句；`CREDENTIAL_CLAIM_UNMET` 白話為「不符合這間店的要求」。Unity 字幕寫「不符合這間店」（12/22 起，原本是「憑證不符商店」；字型子集裡沒有「要、求」） | 完成；Unity 要重建才會顯示 |
+| V5 | 主持人頁的請購卡片「這間店看到：企業買方、國家 台灣」；展示視窗第 2 步同一句；`CREDENTIAL_CLAIM_UNMET` 白話為「不符合這間店的要求」。Unity 字幕和頁面同一句「不符合這間店的要求」（12/22：字型子集補上「要、求」，原本寫「憑證不符商店」） | 完成；Unity 要重建才會顯示 |
 | testnet | 開場前檢查以三個場域計：relayer 11 筆（登記 6、預留 5）、每個錢包 0.67；`demo-testnet.sh live L town` 建 host 時 `e1a-host --shop-cap 6`（一場結算 5 筆） | 完成 |
 
 **還沒做／要注意**

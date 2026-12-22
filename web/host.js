@@ -905,13 +905,13 @@ function renderTalk() {
 // autoClerk (Aaron 11/28: the clerk talks in 一起開始 too): with no customer walked, the clerk of the room shown says
 // the step of the customer whose step changed last, by name (no answer: nobody is walked to give one), while that
 // customer's line is under the scene (renderCaption: until CAPTION_KEEP after its end); null otherwise. A step is said
-// once Unity reports it shown (the customer has walked there): until then the clerk keeps the line before it, so the
-// clerk never says 付款處理中 to a customer still at the shelves (Aaron 12/22).
+// once Unity reports the customer's label reads it (the walk to the counter over; a walk out may go on): until then
+// the clerk keeps the line before it, so the clerk never says 付款處理中 to a customer still at the shelves (Aaron 12/22).
 let clerkFor = "";
 const clerkSaid = new Map(); // consumer -> { task, line } last said
 function autoClerk() {
   if (sentPlay || !presenting || inTown || !hasTown()) return null;
-  const shown = new Map(scene.slots().map((x) => [x.consumer, x.shown]));
+  const shown = new Map(scene.slots().map((x) => [x.consumer, x.labelled]));
   for (const m of captionShown) {
     if (!shown.get(m.consumer)) continue;
     const line = A.clerkStep(m).line, was = clerkSaid.get(m.consumer);

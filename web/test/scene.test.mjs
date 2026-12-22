@@ -230,8 +230,14 @@ test("a report completes only its own customer's exact projection", async () => 
   scene.rendered({ ...rep, consumer: "consumer-b", task: "show-b-01", slot: 99 }); // B's report of another slot
   scene.rendered({ ...rep, seq: a.seq + 1 }); // a sequence never sent
   assert.deepEqual(scene.slots().map((x) => x.shown), [false, false]);
+  // Unity's label reads the step while the customer still moves (the clerk speaks from here): labelled, not shown.
+  scene.rendered({ ...rep, seq: a.seq + 1, labelled: true });
+  assert.deepEqual(scene.slots().map((x) => [x.labelled, x.shown]), [[false, false], [false, false]], "a label of a sequence never sent");
+  scene.rendered({ ...rep, labelled: true });
+  assert.deepEqual(scene.slots().map((x) => [x.labelled, x.shown]), [[true, false], [false, false]], "A's label: said, the move not over");
   scene.rendered(rep);
   assert.deepEqual(scene.slots().map((x) => x.shown), [true, false], "A's report completed B, or A's exact one did not complete A");
+  assert.deepEqual(scene.slots().map((x) => x.labelled), [true, false], "a move that ended is labelled too (a build without the label's report)");
   const v = scene.view("consumer-a");
   assert.equal(v.task, "show-a-01");
   assert.equal(v.shown, true);

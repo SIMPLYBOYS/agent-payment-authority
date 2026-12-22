@@ -62,6 +62,7 @@ namespace APA
         void Start()
         {
             view.Picked = Picked;
+            view.Labelled = (consumer, g) => { if (scene.Of(consumer).Gen == g) ReportV2("labelled", consumer); };
             bool hasTown = town != null && town.HasTown;
             if (hasTown) town.Clicked = layout => Report("venue", scene.Scene, 0, layout);
             if (hasTown) town.Gated = station => Report("gate", scene.Scene, 0, station);
@@ -77,10 +78,13 @@ namespace APA
         }
 
         // Version 2: what one customer shows, with its slot.
-        void RenderedV2(string consumer)
+        void RenderedV2(string consumer) => ReportV2("rendered", consumer);
+
+        // "labelled": the same words, sent when the customer's label first reads this target (ShopView.Labelled).
+        void ReportV2(string kind, string consumer)
         {
             var s = scene.Of(consumer);
-            Report("rendered", scene.Scene, s.T.Seq, consumer + "|" + s.Gen + "|" + s.TaskId + "|" + s.T.Phase + "|" + s.T.Verdict + "|" + s.T.Reason);
+            Report(kind, scene.Scene, s.T.Seq, consumer + "|" + s.Gen + "|" + s.TaskId + "|" + s.T.Phase + "|" + s.T.Verdict + "|" + s.T.Reason);
         }
 
         // Switching versions starts the scene over: neither state's rules

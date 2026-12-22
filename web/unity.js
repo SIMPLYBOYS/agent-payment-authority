@@ -89,6 +89,11 @@ export class UnityHost {
       // version 2: the scene matches it to the one customer and slot it names
       const r = parseReport2(gen, seq, detail);
       if (r) this.onStatus("rendered2", r);
+    } else if (kind === "labelled" && this.sceneOwned) {
+      // The customer's label reads this target while it still moves (the walk out): the same report, marked; it
+      // goes where rendered2 goes, and the scene keeps it apart (scene.js rendered).
+      const r = parseReport2(gen, seq, detail);
+      if (r) this.onStatus("rendered2", { ...r, labelled: true });
     } else if (kind === "rendered" && gen === this.gen) {
       // display confirmation only: what the shop shows, for this generation
       const [phase = "", task = "", verdict = "", reason = ""] = detail.split("|");

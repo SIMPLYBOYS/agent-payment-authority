@@ -18,6 +18,7 @@ The source used (Aaron approved the download, 10/23):
 import argparse
 import glob
 import os
+import re
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -36,7 +37,10 @@ def characters():
     chars = {chr(c) for c in range(0x20, 0x7F)} | set(PUNCT)
     for path in glob.glob(os.path.join(APA, "Scripts/*.cs")) + glob.glob(os.path.join(APA, "Resources/Layouts/*.json")) + glob.glob(os.path.join(APA, "Resources/Town/*.json")):
         with open(path, encoding="utf-8") as f:
-            chars |= {c for c in f.read() if ord(c) > 0x7F}
+            text = f.read()
+        chars |= {c for c in text if ord(c) > 0x7F}
+        # A label written as \uXXXX escapes (added C# lines stay ASCII) is a character the scene shows too.
+        chars |= {chr(int(h, 16)) for h in re.findall(r"\\u([0-9a-fA-F]{4})", text)}
     return "".join(sorted(chars))
 
 
