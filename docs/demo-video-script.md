@@ -199,7 +199,7 @@ go run ./cmd/verify-demo --mode e1a --run-dir artifacts/e1a/<錄影那一場的�
 
 **拍攝**（本機測試鏈，不受 testnet 的額度與委派期限影響；要先停掉 demo-local）：
 1. `node scripts/video/film.mjs --stage full --view present --out artifacts/video/<資料夾>`：主片的拍法，現在多記下每位客人收據出現的時間點（`<場域>-paid-consumer-a`、`-consumer-b`），安靜放行照這些點裁。
-2. `node scripts/video/film.mjs --stage revoke --out artifacts/video/<資料夾>`（約 30 秒的畫面）：書店一起開始，家長的請購等核准時，主持人用客人卡片上的「收回委託（本人裝置）」收回（簡報模式下那個按鈕不在畫面上），停到孩子的講義交付。
+2. `node scripts/video/film.mjs --stage revoke --out artifacts/video/<資料夾>`（約 30 秒的畫面）：書店一起開始，家長的請購等核准時，主持人按交易卡上那位客人的「收回委託（本人裝置）」（12/23 起簡報模式的交易卡上有這個按鈕；之前只在被隱藏的 Agent 卡片上），停到孩子的講義交付。
 3. `python3 -I scripts/video/cut.py --cut scenes`：讀 `quiet-present1`、`revoke2`，輸出 `apa-scene-control`、`apa-scene-quiet`、`apa-scene-revoke` 三支，各附兩份 SRT。正式重拍時加 `--ekyc`，改 `cut.py` 讀的資料夾。
 
 **11/28 的樣片**：`quiet-present1`、`revoke2` 沒有帶 `--ekyc`，第 2 步沒有「身分經 Didit eKYC 驗證」那句。

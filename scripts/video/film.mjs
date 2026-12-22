@@ -216,8 +216,7 @@ async function fooled(b) {
 }
 
 // revoke (docs/commercial-gap4.md 7; docs/demo-video-script.md §8, an Agent to stop at once): the bookshop started
-// together, A's Ask left waiting; A takes the delegation back with the device (the card's 收回委託, out of sight while
-// presenting: clicked as the host does it from the control); held until the Signer's record shows on A's steps and
+// together, A's Ask left waiting; A takes the delegation back with the device (the transaction card's 收回委託); held until the Signer's record shows on A's steps and
 // B's in-range notes are delivered; full.mp4 and marks.json.
 async function revoke(b) {
   const click = (sel) => b.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`);
@@ -236,9 +235,10 @@ async function revoke(b) {
   if (!(await b.waitFor(`!!document.querySelector("#approval .approval-head[data-state=pending]")`, 90000))) throw new Error("revoke: A's Ask never showed");
   mark("ask");
   await sleep(5000); // the Ask seen waiting
-  if (!(await b.waitFor(`!!document.querySelector('.agent-card[data-consumer="consumer-a"] .agent-revoke:not([disabled])')`, 30000))) throw new Error("revoke: A's card offers no 收回委託");
+  // The transaction card's own button (Aaron 12/23: presenting hides the Agent card's).
+  if (!(await b.waitFor(`!!document.querySelector('.present-cust[data-consumer="consumer-a"] .present-revoke:not([disabled])')`, 30000))) throw new Error("revoke: A's card offers no 收回委託");
   mark("revoke");
-  await click(`.agent-card[data-consumer="consumer-a"] .agent-revoke`);
+  await click(`.present-cust[data-consumer="consumer-a"] .present-revoke`);
   if (!(await b.waitFor(`document.getElementById("run-status").textContent.includes("已用本人裝置收回委託")`, 30000)))
     throw new Error("revoke: " + (await b.evaluate(`document.getElementById("run-status").textContent`)));
   mark("revoked");

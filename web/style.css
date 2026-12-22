@@ -343,6 +343,8 @@ body[data-present="on"] .side { display: contents; }
 /* docs/commercial-refund.md: a person has the shop refund a failed delivery */
 .present-refund { margin-top: 10px; padding: 7px 14px; border: 0; border-radius: 999px; background: #b4321b; color: #fff; font: 600 13px/1.2 inherit; cursor: pointer; }
 .present-refund:disabled { opacity: .6; cursor: default; }
+.present-revoke { display: block; margin-top: 10px; padding: 6px 13px; border: 1.5px solid #b4321b; border-radius: 999px; background: transparent; color: #b4321b; font: 600 13px/1.2 inherit; cursor: pointer; }
+.present-revoke:disabled { border-color: #b9b2a6; color: #8a8377; cursor: default; }
 .present-venues { flex: none; }
 .present-venues h2 { margin: 0 0 10px; font-size: 20px; }
 .present-venue-list { list-style: none; margin: 0; padding: 0; }

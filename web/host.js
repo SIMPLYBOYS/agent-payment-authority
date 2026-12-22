@@ -1111,7 +1111,8 @@ function renderPresent(runs = (lastRuns && lastRuns.gen === creds.gen && lastRun
   renderCaption(custs);
   renderTalk(); // the clerk of 一起開始 follows the lines just shown
   const town = hasTown() && inTown;
-  const key = JSON.stringify([venues, venue, town, hasTown(), sentPlay, custs, starting, simulating, $("run-status").textContent, active.map((r) => r.consumer_id)]);
+  const key = JSON.stringify([venues, venue, town, hasTown(), sentPlay, custs, starting, simulating, $("run-status").textContent, active.map((r) => r.consumer_id),
+    deviceDelegations() && custs.map((m) => (runs.find((r) => r.task_id === m.task) || {}).delegation_id), [...revoked]]);
   if (key === shownPresent) return;
   shownPresent = key;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -1160,6 +1161,18 @@ function renderPresent(runs = (lastRuns && lastRuns.gen === creds.gen && lastRun
       ol.append(li);
     });
     box.append(ol);
+    // The person takes the delegation back with their own device (docs/commercial-gap4.md 7), from the card on
+    // screen while presenting: the Agent card's button, which presenting hides (Aaron 12/23).
+    const dlg = deviceDelegations() && (runs.find((r) => r.task_id === m.task) || {}).delegation_id;
+    if (dlg) {
+      const done = revoked.has(dlg) || m.steps.some((s) => s.state === "fail" && s.text.includes("收回"));
+      const b = el("button", "present-revoke", done ? "委託已收回" : "收回委託（本人裝置）");
+      b.type = "button";
+      b.disabled = done || simulating;
+      b.title = done ? "Signer 已記下本人的收回；這份委託不會再付任何一筆" : "客人用已登記的裝置收回這份委託：Signer 之後拒簽它的每一筆付款，執行中的場次會停下";
+      b.addEventListener("click", () => revokeDelegation(m.consumer, dlg));
+      box.append(b);
+    }
     if (m.refund) { // docs/commercial-refund.md: a person has the shop refund a failed delivery
       const b = el("button", "present-refund", refunding === m.refund.po ? "退款中…" : "商店退款");
       b.type = "button";
@@ -1699,6 +1712,7 @@ async function revokeDelegation(c, id) {
   if (fail) return setRunStatus("客人 " + short(c) + " 的委託未收回：" + fail, "error");
   revoked.add(id);
   renderControl();
+  renderPresent();
   if (body.already) setRunStatus("客人 " + short(c) + " 的這份委託先前已收回（Signer 的紀錄）：不會再付任何一筆", "ok");
   else setRunStatus("客人 " + short(c) + " 已用本人裝置收回委託：Signer 不會再替它簽任何一筆付款" + (body.stopped_run ? "；執行中的場次 " + body.stopped_run + " 已要求停止" : ""), "ok");
   pollRuns();
