@@ -1224,7 +1224,7 @@
       {"key": "x-walk-06", "speed": 1.2, "path": [{"x": 8.1, "y": 5.05}, {"x": 10.0, "y": 5.05}, {"x": 12.6, "y": 5.05}, {"x": 12.6, "y": 7.75}, {"x": 11.0, "y": 7.75}], "wait": [0, 1.5, 0, 0, 1.5]},
       {"key": "x-pose-03-sit-right", "speed": 0, "path": [{"x": 7.0, "y": 0.65}]},
       {"key": "x-pose-06-sit-left", "speed": 0, "path": [{"x": 8.4, "y": 0.65}]},
-      {"key": "x-pose-20-read", "speed": 0, "path": [{"x": 15.5, "y": 6.65}]},
+      {"key": "x-pose-20-read", "speed": 0, "path": [{"x": 14.3, "y": 6.65}]},
       {"key": "x-pose-19-down", "speed": 0, "path": [{"x": 17.7, "y": 1.7}], "talk": "clerk"}]},
     {"layout": "cafe", "people": [
       {"key": "x-walk-02", "speed": 1.2, "path": [{"x": 2.6, "y": 7.75}, {"x": 4.0, "y": 7.75}, {"x": 7.9, "y": 7.75}], "wait": [0, 2, 1.5]},
