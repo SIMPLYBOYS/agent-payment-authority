@@ -81,7 +81,7 @@ namespace APA
         // Labelled(consumer, gen): a moving customer's label now reads its target, the display segments over
         // (the walk out may go on): the page's clerk speaks of the step from here, not from the move's end.
         public System.Action<string, int> Labelled;
-        public const float BAside = 0.45f, BLeft = 1.0f;
+        public const float BAside = 0.45f, BLeft = 1.3f; // 1.3: a body is wider than a tile (the post office's counter, Aaron 12/23)
 
         // P is where a customer stands at a point: Point, and in version 2 B
         // a little lower on the inside points and one tile to the left from
@@ -221,7 +221,7 @@ namespace APA
             customers["consumer-a"] = MakeCustomer("consumer-a", customerA, "客人 A", new Color(0.55f, 0.75f, 1f));
             customers["consumer-b"] = MakeCustomer("consumer-b", customerB, "客人 B", new Color(1f, 0.7f, 0.5f));
             // UX1: the title is small, in the top left corner of the view.
-            banner = MakeText("banner", new Vector2(-2.05f, 8.8f), 0.055f, new Color(1f, 1f, 1f, 0.8f));
+            banner = MakeText("banner", new Vector2(-2.05f, 8.8f), 0.045f, new Color(1f, 1f, 1f, 0.8f));
             banner.anchor = TextAnchor.UpperLeft;
             bannerPlate = Child(gameObject, "banner-plate", pixel, 99, new Color(0.08f, 0.08f, 0.12f, 0.85f));
             // Neutral about where the agent's actions come from: the same build
@@ -246,7 +246,8 @@ namespace APA
         void Banner()
         {
             if (banner == null) return;
-            banner.transform.localPosition = new Vector3(-2.05f, layout.size.y - 1.2f, banner.transform.localPosition.z); // the view's top left
+            // The view's top left (it shows up to y size - 0.5): on the wall's top band, over no shelf's goods where the wall is bare.
+            banner.transform.localPosition = new Vector3(-2.05f, layout.size.y - 0.58f, banner.transform.localPosition.z);
             if (status != null) status.transform.localPosition = new Vector3(layout.size.x / 2f, -0.35f, status.transform.localPosition.z);
             banner.text = (payments == "base_sepolia" ? "Base Sepolia 測試網路付款・" : payments == "local_anvil" ? "本機測試鏈付款・" : "這場不付款・") + layout.title + (UsingPlaceholders ? "　（素材未匯入：簡易圖形）" : "　像素素材：LimeZu（limezu.itch.io）");
         }
@@ -353,7 +354,7 @@ namespace APA
             // wall): over the props, under the customers' labels.
             foreach (var n in layout.notes)
             {
-                var t = MakeText("note", new Vector2(n.x, n.y), 0.05f, new Color(1f, 0.94f, 0.78f, 1f));
+                var t = MakeText("note", new Vector2(n.x, n.y), 0.062f, new Color(1f, 0.94f, 0.78f, 1f));
                 t.transform.SetParent(room.transform, true);
                 t.text = n.text;
                 t.GetComponent<MeshRenderer>().sortingOrder = 61;
@@ -364,7 +365,7 @@ namespace APA
             foreach (var g in layout.signs)
             {
                 int o = -(int)((g.depth != 0f ? g.depth : g.y) * 10f) + 2;
-                var t = MakeText("sign", new Vector2(g.x, g.y), 0.035f, new Color(1f, 0.96f, 0.84f, 1f));
+                var t = MakeText("sign", new Vector2(g.x, g.y), 0.045f, new Color(1f, 0.96f, 0.84f, 1f));
                 t.transform.SetParent(room.transform, true);
                 t.text = g.text;
                 t.GetComponent<MeshRenderer>().sortingOrder = o + 1;
@@ -518,6 +519,16 @@ namespace APA
         public Vector2 PositionOf(string consumer) => customers.TryGetValue(consumer, out var c) ? (Vector2)c.go.transform.localPosition : Vector2.zero;
         public SpriteRenderer BodyOf(string consumer) => customers.TryGetValue(consumer, out var c) ? c.body : null; // the talk's bubble (TownView)
         public bool Moving(string consumer) => customers.TryGetValue(consumer, out var c) && c.route != null;
+        // TagBoxes: each shown customer's label plate in the world (TownView keeps the clerk's speech off them).
+        public IEnumerable<Rect> TagBoxes()
+        {
+            foreach (var c in customers.Values)
+            {
+                if (!c.go.activeInHierarchy || !c.plate.enabled) continue;
+                var b = c.plate.bounds;
+                if (b.size.x > 0.01f) yield return Rect.MinMaxRect(b.min.x, b.min.y, b.max.x, b.max.y);
+            }
+        }
         public string LabelOf(string consumer) => customers.TryGetValue(consumer, out var c) ? LabelNow(c) : null;
         public string FacingOf(string consumer) => customers.TryGetValue(consumer, out var c) ? Facings[c.facing] : null;
         public float DeadlineOf(string consumer) => customers.TryGetValue(consumer, out var c) && c.route != null ? c.deadline : -1f;

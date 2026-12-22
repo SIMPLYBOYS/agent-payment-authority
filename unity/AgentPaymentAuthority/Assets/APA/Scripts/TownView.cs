@@ -1885,6 +1885,21 @@ namespace APA
                 if (up + ra.height / 2f <= seen.yMax) { said.root.position = new Vector3(said.root.position.x, up, 0f); ta = false; }
                 else { answer.root.position = new Vector3(answer.root.position.x, ra.yMin - 0.1f - rb.height / 2f, 0f); tb = false; }
             }
+            // In a room the speaker's panel never covers a customer's label: it goes up over the label (no tail),
+            // while the view has room; twice, for the label over the first.
+            if (sa && shown == "venue" && shop != null)
+            {
+                for (int pass = 0; pass < 2; pass++)
+                    foreach (var tag in shop.TagBoxes())
+                    {
+                        var box = Box(said);
+                        if (!box.Overlaps(tag)) continue;
+                        float up = tag.yMax + 0.1f + box.height / 2f;
+                        if (up + box.height / 2f > seen.yMax) continue;
+                        said.root.position = new Vector3(said.root.position.x, up, 0f);
+                        ta = false;
+                    }
+            }
             if (sa) Point(said, a, ta);
             if (sb) Point(answer, b, tb);
         }
