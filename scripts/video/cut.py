@@ -9,12 +9,12 @@ narration as subtitles (Chinese over English) in a band under the picture, also 
 --cut transit: the ATM and the subway's gate (apa-addon-transit), from transit-present2/ (film.mjs --stage transit; 11/16, the wider stations).
 --cut scenes: the three scenes of docs/demo-video-script.md §8, each on its own for Aaron to see before they join the main
 cuts: the control group without this layer (apa-scene-control, cards only), the quiet Allows (apa-scene-quiet, from
-quiet-present1/: film.mjs --stage full --view present, its receipt marks) and the revocation (apa-scene-revoke, from
-revoke2/: film.mjs --stage revoke).
+full-present8/: film.mjs --stage full --view present, its receipt marks) and the revocation (apa-scene-revoke, from
+revoke5/: film.mjs --stage revoke).
 
-Inputs (artifacts/video/, git-ignored): full-present7/ and full-show8/ (full.mp4, marks.json: film.mjs --stage full,
---view present and show), fooled6/fooled.mp4 (--stage fooled), all three with --ekyc (the customers' attributes from the
-Didit verification), ekyc4/ekyc.mp4 (--stage ekyc: Didit's hosted sandbox page), filmed 11/16 (the rest again 11/19, the town's streets joined), rec1/rec1-cforce.mov (the 11/6 recording: only the
+Inputs (artifacts/video/, git-ignored): full-present8/ and full-show9/ (full.mp4, marks.json: film.mjs --stage full,
+--view present and show), fooled7/fooled.mp4 (--stage fooled), all three with --ekyc (the customers' attributes from the
+Didit verification), ekyc4/ekyc.mp4 (--stage ekyc: Didit's hosted sandbox page), filmed 11/16 (the rest again 12/23: the clerk speaks, 加演, the labels), rec1/rec1-cforce.mov (the 11/6 recording: only the
 browser's page is cropped from it, never the screen around it) and checker-rec1.json (verify-demo on that run's
 evidence pack). The simulation's frames carry their own label (film.mjs); the real clip gets its own here.
 This ffmpeg has no drawtext and no libass: every text is a PNG drawn here and overlaid.
@@ -277,7 +277,8 @@ def bill(path, notes):
 
 
 # The §8 scenes' films: the quiet Allows (a full round with its receipt marks) and the revocation.
-QUIET, REVOKE = os.path.join(V, "quiet-present1"), os.path.join(V, "revoke2")
+# 12/23 (Aaron: the main cuts filmed again): the quiet Allows are the main round itself, the revocation filmed with it, both with --ekyc.
+QUIET, REVOKE = os.path.join(V, "full-present8"), os.path.join(V, "revoke5")
 
 
 def spans(d, how):
@@ -373,18 +374,19 @@ def main():
         return scenes(a.out)
     work = os.path.join(a.out, "cut-%s-work" % a.cut)
     os.makedirs(work, exist_ok=True)
-    # 11/16 (Aaron: the main cuts, the subway and eKYC filmed again, the town as it is now), with --ekyc. 11/11's: -present5,
+    # 12/23 (Aaron: 主片重拍並更新作品集): -present8, -show9, fooled7, revoke5, with --ekyc; the clerk speaks, the shops' pictures
+    # no longer contradict themselves. 11/19's: -present7, -show8, fooled6. 11/16 before it, with --ekyc. 11/11's: -present5,
     # -show6, fooled4, ekyc3; 11/10's: -present4, -show5, fooled3; 11/9's: -present3, -show3, fooled2; 11/6's: -present2, -show2, fooled.
-    P = os.path.join(V, "full-present7/full.mp4")
-    S = os.path.join(V, "full-show8/full.mp4")
-    F = os.path.join(V, "fooled6/fooled.mp4")
+    P = os.path.join(V, "full-present8/full.mp4")
+    S = os.path.join(V, "full-show9/full.mp4")
+    F = os.path.join(V, "fooled7/fooled.mp4")
     E = os.path.join(V, "ekyc4/ekyc.mp4")  # Didit's hosted sandbox page as far as the selfie's instructions (its own label on every frame)
     R = os.path.join(V, "rec1/rec1-cforce.mov")
     for f in (P, S, F, E, R, os.path.join(V, "checker-rec1.json")):
         if not os.path.exists(f):
             sys.exit("cut: missing " + f + " (film.mjs, the 11/6 recording, verify-demo)")
-    pm = json.load(open(os.path.join(V, "full-present7/marks.json")))
-    sm = json.load(open(os.path.join(V, "full-show8/marks.json")))
+    pm = json.load(open(os.path.join(V, "full-present8/marks.json")))
+    sm = json.load(open(os.path.join(V, "full-show9/marks.json")))
     rep = json.load(open(os.path.join(V, "checker-rec1.json")))
     PAGE = (0, 176, 3840, 1984)  # the browser's page in rec1-cforce.mov (its tabs, address bar and bookmarks above y 176)
 
@@ -439,7 +441,7 @@ def main():
              [(checker, 6.0), (ending, 4.0)]),
         ]
     else:
-        q, rv = spans(QUIET, "--stage full --view present"), spans(REVOKE, "--stage revoke")  # §8, filmed 11/28 without --ekyc
+        q, rv = spans(QUIET, "--stage full --view present"), spans(REVOKE, "--stage revoke")  # §8, of the 12/23 films (with --ekyc)
         roles = png("roles", "誰握有什麼權力", ["AI：只能提出", "替它跑的程式：沒有私鑰", "簽名的鎖（Signer）：只簽本人同意過的範圍", "查帳的人：只讀證據和鏈"])
         limits = png("limits", "照實說", ["Base Sepolia 測試網、測試幣", "被騙的 Agent 是模擬", "eKYC 接的是 Didit 沙盒：沒有驗證真人"],
                      ["其餘畫面是自動產生的示意動畫：fake Agent、本機測試鏈；AI 的鏈上身分由平台代為註冊"])
