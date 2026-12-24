@@ -1144,6 +1144,40 @@ public class TownTests
         Assert.IsTrue(view.UseLayout(ShopView.DefaultLayout));
     }
 
+    // Aaron 12/25: customer A's label is over its head (B's under its feet), where its answer opens too: the answer
+    // moves to the label's side, still in the view, its tail still under it.
+    [UnityTest]
+    public IEnumerator TheAnswerOpensClearOfTheCustomersOwnLabel()
+    {
+        bridge.View("{\"mode\":\"town\"}");
+        yield return Settle();
+        bridge.Play("{\"consumer\":\"consumer-a\"}");
+        int sc = bridge.scene.Scene + 1;
+        bridge.Receive("{\"v\":2,\"scene\":" + sc + ",\"clear\":true,\"layout\":\"books\"}");
+        bridge.View("{\"mode\":\"venue\"}");
+        yield return Settle();
+        var counter = view.P("consumer-a", ShopView.Counter);
+        Assert.IsTrue(town.GoInside(counter));
+        yield return Until(() => (view.PositionOf("consumer-a") - counter).magnitude < 0.3f, 15f, _ => { });
+        bridge.Receive(V2(sc, "consumer-a", "entered", 1, "", "books"));
+        bridge.Receive(V2(sc, "consumer-a", "quoted", 2, "", "books"));
+        bridge.Receive(V2(sc, "consumer-a", "waiting", 3, "", "books"));
+        bridge.Say("{\"at\":\"clerk\",\"line\":\"Welcome!\",\"reply\":\"Thanks!\"}");
+        yield return null;
+        var mine = town.SpeechOf(true);
+        Assert.IsTrue(mine.shown, "the customer answers");
+        var box = new Rect(mine.at - mine.size / 2f, mine.size);
+        Assert.IsTrue(view.TagBoxes().Any(), "a label shows");
+        foreach (var tag in view.TagBoxes()) Assert.IsFalse(box.Overlaps(tag), "the answer covers a label: " + box + " over " + tag);
+        Vector2 lo = Camera.main.ViewportToWorldPoint(Vector3.zero), hi = Camera.main.ViewportToWorldPoint(Vector3.one);
+        var seen = Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
+        Assert.IsTrue(seen.Contains(box.min) && seen.Contains(box.max), "kept in the view: " + box + " in " + seen);
+        Assert.IsTrue(town.TailOf(true).shown, "its tail");
+        bridge.Say("{\"at\":\"\"}");
+        bridge.Play("{\"consumer\":\"\"}");
+        Assert.IsTrue(view.UseLayout(ShopView.DefaultLayout));
+    }
+
     // Aaron 11/14: the guides. Each stands on the pavement; walked near one in the town, its id is reported once and
     // a bubble shows over it; away from every guide, "" once. The page shows the lines and takes the key.
     [UnityTest]
