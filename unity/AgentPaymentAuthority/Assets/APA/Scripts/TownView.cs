@@ -1876,7 +1876,8 @@ namespace APA
             if (sa) Inside(said, seen);
             if (sb) Inside(answer, seen);
             // In a room the customer's answer opens clear of the labels, its own over its head too (Aaron 12/25):
-            // moved past the label's nearer side that the view has room for, its tail still under it, beside the
+            // moved past the label's side nearer the head (the same side whatever the label's words, so it does
+            // not change sides as the label does) that the view has room for, its tail still under it, beside the
             // head; twice, for the label beside the first.
             if (sb && shown == "venue" && shop != null)
             {
@@ -1886,7 +1887,8 @@ namespace APA
                         var box = Box(answer);
                         if (!box.Overlaps(tag)) continue;
                         float half = box.width / 2f, r = tag.xMax + 0.1f + half, l = tag.xMin - 0.1f - half;
-                        bool right = r - box.center.x <= box.center.x - l;
+                        float hx = b.bounds.center.x;
+                        bool right = tag.xMax - hx <= hx - tag.xMin;
                         for (int k = 0; k < 2; k++, right = !right)
                         {
                             float x = right ? r : l;

@@ -1159,6 +1159,12 @@ public class TownTests
         var counter = view.P("consumer-a", ShopView.Counter);
         Assert.IsTrue(town.GoInside(counter));
         yield return Until(() => (view.PositionOf("consumer-a") - counter).magnitude < 0.3f, 15f, _ => { });
+        var was = new Vector2(-99f, -99f); // the walk goes on a little inside the reach: until it stands
+        yield return Until(() => { var p = view.PositionOf("consumer-a"); bool still = p == was; was = p; return still; }, 5f, _ => { });
+        // Before any task the label is the name alone, a short plate.
+        bridge.Say("{\"at\":\"clerk\",\"line\":\"Welcome!\",\"reply\":\"Thanks!\"}");
+        yield return null;
+        float named = town.SpeechOf(true).at.x;
         bridge.Receive(V2(sc, "consumer-a", "entered", 1, "", "books"));
         bridge.Receive(V2(sc, "consumer-a", "quoted", 2, "", "books"));
         bridge.Receive(V2(sc, "consumer-a", "waiting", 3, "", "books"));
@@ -1166,6 +1172,7 @@ public class TownTests
         yield return null;
         var mine = town.SpeechOf(true);
         Assert.IsTrue(mine.shown, "the customer answers");
+        Assert.AreEqual(named, mine.at.x, 0.01f, "the same side of the label, whatever the label says");
         var box = new Rect(mine.at - mine.size / 2f, mine.size);
         Assert.IsTrue(view.TagBoxes().Any(), "a label shows");
         foreach (var tag in view.TagBoxes()) Assert.IsFalse(box.Overlaps(tag), "the answer covers a label: " + box + " over " + tag);
