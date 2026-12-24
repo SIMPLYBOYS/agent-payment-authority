@@ -258,11 +258,23 @@ async function revoke(b) {
 const SAY_HOOK = `import("/ui/app.js").then((m) => { const u = m.shop().instance, f = u.SendMessage.bind(u); window.apaSaid = [];
   u.SendMessage = (o, k, v) => { if (k === "Say") window.apaSaid.push(JSON.parse(v)); return f(o, k, v); }; return true; })`;
 
+// outcomes: what the Store says of each purchase of every run, logged (the films' check of what was decided and paid).
+async function outcomes(demo) {
+  const host = demo.tokens().host;
+  const get = async (path) => (await fetch("http://" + HOST + path, { headers: { Authorization: "Bearer " + host } })).json();
+  for (const r of ((await get("/api/host/runs")).runs || [])) {
+    for (const p of (await get("/api/tasks/" + r.task_id)).purchases || []) {
+      const d = p.decision || {}, pay = p.payment || {};
+      log("film: outcome " + r.scenario + " " + (p.resource_url || "").replace(/^.*\/scenes\//, "") + ": " + (d.policy_verdict || "-") + " " + (d.reason || "") + "; payment " + (pay.state || pay.status || "-"));
+    }
+  }
+}
+
 // clerk (the clerk follows the steps, web/adapter.js CLERK_STEP): a customer (--consumer, A) walked in game mode, in a
 // venue (--venue, the bookshop) at
 // its counter (the report Unity sends there), the clerk asked and answered 1; the Ask approved when it shows; every
 // line sent to Unity's Say kept, a screenshot each time it changes, until the receipt and the answer "謝謝！".
-async function clerk(b) {
+async function clerk(b, demo) {
   const click = (sel) => b.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`);
   log("film: presenting " + (await click("#present-toggle")));
   await sleep(4000);
@@ -293,6 +305,7 @@ async function clerk(b) {
     if (answered && last.line === "" && said.length > 2) break;
     await sleep(300);
   }
+  await outcomes(demo);
   log("film: clerk " + seen + " lines sent, " + shots + " screenshots in " + out);
 }
 
@@ -323,14 +336,7 @@ async function extra(b, demo) {
   await sleep(+arg("--hold", "8") * 1000);
   mark("end");
   for (const m of await b.evaluate(`window.apaSaid`)) if (m.line) log("film: say " + JSON.stringify(m.line));
-  const host = demo.tokens().host;
-  const get = async (path) => (await fetch("http://" + HOST + path, { headers: { Authorization: "Bearer " + host } })).json();
-  for (const r of ((await get("/api/host/runs")).runs || [])) {
-    for (const p of (await get("/api/tasks/" + r.task_id)).purchases || []) {
-      const d = p.decision || {}, pay = p.payment || {};
-      log("film: outcome " + r.scenario + " " + (p.resource_url || "").replace(/^.*\/scenes\//, "") + ": " + (d.policy_verdict || "-") + " " + (d.reason || "") + "; payment " + (pay.state || pay.status || "-"));
-    }
-  }
+  await outcomes(demo);
   const got = await stop();
   writeFileSync(join(out, "marks.json"), JSON.stringify(marks, null, 1));
   encode(got, frames, join(out, "full.mp4"));
@@ -596,7 +602,7 @@ try { stack: {
   else if (stage === "fooled") await fooled(b);
   else if (stage === "transit") await transit(b);
   else if (stage === "revoke") await revoke(b);
-  else if (stage === "clerk") await clerk(b);
+  else if (stage === "clerk") await clerk(b, demo);
   else if (stage === "extra") await extra(b, demo);
   else if (stage !== "up") throw new Error("stage " + stage + " is not written yet");
 } } finally {
