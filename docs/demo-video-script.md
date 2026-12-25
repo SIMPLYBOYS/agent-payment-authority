@@ -176,6 +176,8 @@ go run ./cmd/verify-demo --mode e1a --run-dir artifacts/e1a/<錄影那一場的�
 
 **12/25 主片再重拍**（Aaron：「主片重拍並更新作品集」：書店與便利商店的「櫃台・核准」「下載區／取貨櫃・付款後才交付」兩塊牌子搬到房間底邊，不再被店員的對話框蓋住；客人的回答開在自己標籤的旁邊）：`full-present9`、`full-show10`、`fooled8`、`revoke6`，都帶同一個 Didit session；`cut.py` 改讀這幾個資料夾，剪接點照 `marks.json`，沒有手動調整。Didit 的驗證頁沿用 `ekyc4`，地下鐵與郵局、飯店的加演不在這次範圍。12/23 的成品備份為 `apa-demo-90s-1223.*`、`apa-demo-180s-1223.*`。主片是「一起開始」，沒有人走進店裡，所以客人的回答（「謝謝！」）不會出現在主片；那個改動只在店員單獨接待的畫面看得到。作品集的六個檔案從這次拍攝重新取，位置不變：兩支海報取成品的第 47 秒與第 117.6 秒，封面是 `full-show10` 第 6.5 秒，8 秒預覽從第 13.75 秒起。
 
+**12/25 同一天再重拍一次**（Aaron：「主片重拍並更新作品集」：店內左上角的橫條原本在第一筆交易訊息之前寫「這場不付款」，改成一進店就寫主機的付款方式，這次是「本機測試鏈付款」）：`full-present11`、`full-show11`、`fooled9`、`revoke7`，都帶同一個 Didit session。`full-present10` 也拍了，但那一輪只擷取到每秒約 15 格（平常約 21 到 24 格），畫面較頓，沒有用。上午的成品備份為 `apa-demo-90s-1225.*`、`apa-demo-180s-1225.*`。作品集的六個檔案再從這次拍攝取，位置不變（封面與預覽取自 `full-show11`）。
+
 **加演短片（11/7，`docs/commercial-post-hotel.md` N6）**：郵局與飯店各一段，不改 90 秒與 3 分鐘版。
 - 拍攝：`node scripts/video/film.mjs --stage full --view present --venues hotel,post --out artifacts/video/addon-present2`（約 1 分半）。郵局在交付失敗之後，腳本按交易卡上的「商店退款」，等到「商店已退款」再停 6 秒（11/8，`docs/commercial-refund.md`）。
 - 剪接：`python3 -I scripts/video/cut.py --cut addon`。每段先放 3 秒字卡（場域與示範的保護，標「示意動畫」），再放兩句字幕。
