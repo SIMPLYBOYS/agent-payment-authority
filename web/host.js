@@ -116,7 +116,7 @@ const sceneUnity = {
   select2(m) { this.target.select2(m); },
 };
 // 簡報模式 paces the scene (Aaron 10/27: 畫面依序播放): each step holds a few seconds; the operator's page stays live.
-const scene = createScene({ unity: sceneUnity, token: (c) => creds.viewerToken(c), onChange: () => { renderScene(); refreshPanels(); publishView(); renderPresent(); },
+const scene = createScene({ unity: sceneUnity, token: (c) => creds.viewerToken(c), payments: () => presentTraits().payments, onChange: () => { renderScene(); refreshPanels(); publishView(); renderPresent(); },
   paced: () => presenting && creds.view().hasHost });
 onSceneReport((r) => { if (sceneUnity.target !== relay) scene.rendered(r); });
 // A click on a customer in the shop: taken only when it names a customer of

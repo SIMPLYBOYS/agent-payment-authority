@@ -301,8 +301,10 @@ namespace APA
             else if (slotReset) view.Reset(m.consumer);
             if (sceneReset)
             {
-                scenePays = "";
-                view.Payments(""); // a cleared scene says nothing of payments until a customer does
+                // A new scene's first message says how the host pays, its clear too (the page's own word of the host,
+                // before any customer's task): the banner never says "no payment" of a host that pays (Aaron 12/25).
+                scenePays = SceneRules.Paying(m.payments);
+                view.Payments(scenePays);
             }
             if (outcome == Outcome.Applied)
             {

@@ -406,6 +406,26 @@ test("UX3: a scene change is a new scene with its room, and only its runs", asyn
 // T2 (docs/commercial-town.md): the page's View waits for a ready build with
 // the town and goes before the scene's messages; a venue click is passed on
 // only from such a build, and only as a plain key.
+// Aaron 12/25: the room's banner read "this demo does not pay" until the first purchase's message.
+test("a scene's clear says how the host pays, from its first message", () => {
+  assert.deepEqual(A.sceneClear2(4, "cafe", "local_anvil"), { v: 2, scene: 4, clear: true, layout: "cafe", payments: "local_anvil" });
+  assert.deepEqual(A.sceneClear2(4, "", "base_sepolia"), { v: 2, scene: 4, clear: true, payments: "base_sepolia" });
+  for (const none of ["", "unavailable", "base_mainnet", undefined, null]) assert.deepEqual(A.sceneClear2(4, "cafe", none), { v: 2, scene: 4, clear: true, layout: "cafe" }, String(none));
+  const unity = fakeUnity();
+  let cap = "local_anvil";
+  const scene = createScene({ unity, token: () => "token-a", onChange: () => {}, fetchFn: fakeHost().fetchFn, payments: () => cap });
+  scenes.push(scene);
+  scene.start();
+  scene.setVenue("mart", "mart");
+  scene.reset();
+  const clears = unity.sent.filter((m) => m.clear && !m.consumer);
+  assert.equal(clears.length, 3, "start, another venue, new credentials");
+  for (const m of clears) assert.equal(m.payments, "local_anvil");
+  cap = "";
+  scene.reset();
+  assert.ok(!("payments" in unity.sent.at(-1)), "a host that does not pay: the field is left out");
+});
+
 test("T2: View waits for a town build; venue clicks only from one", async () => {
   globalThis.window = globalThis.window || {};
   const { UnityHost } = await import("../unity.js");

@@ -454,7 +454,9 @@ export function projection2(slotState, scene, slot, animate, layout) {
   return { ...rest, v: BRIDGE_V2, scene, slot, clear: false, ...room(layout) };
 }
 
-export const sceneClear2 = (scene, layout) => ({ v: BRIDGE_V2, scene, clear: true, ...room(layout) });
+// A scene clear says how the host pays (payments) when it does: the room says so from the start, before any
+// customer's task does (it read "this demo does not pay" until the first purchase, Aaron 12/25).
+export const sceneClear2 = (scene, layout, payments) => ({ v: BRIDGE_V2, scene, clear: true, ...room(layout), ...(paysOn(payments) ? { payments } : {}) });
 export const slotClear2 = (scene, consumer, slot, layout) => ({ v: BRIDGE_V2, scene, consumer, slot, clear: true, ...room(layout) });
 
 // VENUES: the UX3 scenes (docs/commercial-scenes.md 3) as the page names

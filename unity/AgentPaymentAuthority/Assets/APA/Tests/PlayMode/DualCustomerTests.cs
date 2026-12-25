@@ -147,4 +147,25 @@ public class DualCustomerTests
         Assert.AreEqual(ShopView.DefaultLayout, view.LayoutKey);
         Assert.AreEqual("empty", view.PhaseOf("consumer-a"));
     }
+
+    // A scene's clear says how the host pays: the room's banner says so before any customer's task (Aaron 12/25: it
+    // read "no payment" until the first purchase); a customer's task that does not pay does not take it back, and a
+    // clear without the field (a host that does not pay) or with an unknown capability says no payment.
+    [Test]
+    public void ANewScenesBannerSaysHowTheHostPays()
+    {
+        const string no = "\u9019\u5834\u4e0d\u4ed8\u6b3e", local = "\u672c\u6a5f\u6e2c\u8a66\u93c8\u4ed8\u6b3e", net = "Base Sepolia";
+        string Banner() => Object.FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Select(t => t.text)
+            .First(t => t.StartsWith(no) || t.StartsWith(local) || t.StartsWith(net));
+        bridge.Receive("{\"v\":2,\"scene\":1,\"clear\":true,\"layout\":\"cafe\",\"payments\":\"local_anvil\"}");
+        StringAssert.StartsWith(local, Banner());
+        bridge.Receive(V2(1, "consumer-a", 1, "show-a-01", 2, "quoted", animate: false).Replace("{", "{\"layout\":\"cafe\","));
+        StringAssert.StartsWith(local, Banner(), "a task without the field takes nothing back");
+        bridge.Receive("{\"v\":2,\"scene\":2,\"clear\":true,\"payments\":\"base_sepolia\"}");
+        StringAssert.StartsWith(net, Banner());
+        bridge.Receive("{\"v\":2,\"scene\":3,\"clear\":true}");
+        StringAssert.StartsWith(no, Banner());
+        bridge.Receive("{\"v\":2,\"scene\":4,\"clear\":true,\"payments\":\"base_mainnet\"}");
+        StringAssert.StartsWith(no, Banner());
+    }
 }

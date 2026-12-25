@@ -26,7 +26,7 @@ export const PACE_MS = 3000;
 // changes the scene's phase (the same task, the events up to it). Display
 // only: the reads, the Store and every decision go on at their own pace;
 // latest() and behind() say how far the real task is when the display trails.
-export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(...a), paced = () => false, paceMs = PACE_MS }) {
+export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(...a), paced = () => false, paceMs = PACE_MS, payments = () => "" }) {
   let scene = 0;
   let active = false;
   let paused = false;
@@ -189,7 +189,7 @@ export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(
   // snapshot, without animation (a first load).
   function restart() {
     scene += 1;
-    unity.send2(A.sceneClear2(scene, layout));
+    unity.send2(A.sceneClear2(scene, layout, payments()));
     for (const s of slots.values()) {
       stopSlot(s);
       const task = s.task;
@@ -234,7 +234,7 @@ export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(
       lastRuns = null; // the old identity's runs are never followed again
       if (active && !paused) {
         scene += 1;
-        unity.send2(A.sceneClear2(scene, layout));
+        unity.send2(A.sceneClear2(scene, layout, payments()));
         sendSelect();
       }
       onChange();
@@ -274,7 +274,7 @@ export function createScene({ unity, token, onChange, fetchFn = (...a) => fetch(
       slots.clear();
       if (active && !paused) {
         scene += 1;
-        unity.send2(A.sceneClear2(scene, layout));
+        unity.send2(A.sceneClear2(scene, layout, payments()));
         sendSelect();
         for (const [consumer, r] of A.sceneTasks(lastRuns, venue)) follow(consumer, r.task);
       }
